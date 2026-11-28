@@ -29,21 +29,21 @@ export interface ButtonProps extends React.ButtonHTMLAttributes<HTMLButtonElemen
   loadingLabel?: string;
 }
 
+/* Every variant and size is a class in `globals.css`, not a pile of utilities
+   repeated per call site: there are four buttons and two heights in the whole
+   product, and they have to stay identical in the rules dialog, the result
+   dialog and the rail. */
 const VARIANT_CLASSES: Record<ButtonVariant, string> = {
-  primary:
-    "bg-board-dark text-white border border-board-dark hover:bg-board-muted active:bg-board-dark disabled:bg-board-muted",
-  secondary:
-    "bg-board-light text-board-dark border border-board-border hover:bg-board-subtle active:bg-board-light disabled:text-board-muted",
-  ghost:
-    "bg-transparent text-board-dark border border-transparent hover:bg-board-subtle active:bg-transparent disabled:text-board-muted",
-  danger:
-    "bg-board-light text-status-error border border-status-error hover:bg-status-error hover:text-white active:bg-board-light disabled:border-board-border disabled:text-board-muted",
+  primary: "btn--primary",
+  secondary: "btn--secondary",
+  ghost: "btn--quiet",
+  danger: "btn--danger",
 };
 
 const SIZE_CLASSES: Record<ButtonSize, string> = {
-  sm: "h-8 px-3 text-xs",
-  md: "h-10 px-4 text-sm",
-  lg: "h-12 px-6 text-base",
+  sm: "btn--sm",
+  md: "",
+  lg: "btn--lg",
 };
 
 const SPINNER_CLASS =
@@ -79,9 +79,7 @@ export function Button({
       disabled={isInert}
       aria-busy={loading || undefined}
       className={cn(
-        "inline-flex items-center justify-center gap-2 rounded-none font-medium uppercase tracking-wide",
-        "transition-colors duration-100 select-none",
-        "disabled:cursor-not-allowed",
+        "btn select-none",
         VARIANT_CLASSES[variant],
         SIZE_CLASSES[size],
         fullWidth && "w-full",

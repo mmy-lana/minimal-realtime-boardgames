@@ -7,6 +7,29 @@ import { cn } from "@/lib/utils";
 export type BoardTileSize = "sm" | "md" | "lg";
 
 /**
+ * The cell-size preset, as decided by whoever owns the layout.
+ *
+ * Every board view takes a `size` prop, but the value that matters is chosen in
+ * one place — `GameShell`, from the viewport — and the board views are rendered
+ * by `GameScreen`, which never learns it. Before this context existed the prop
+ * was dead: all six boards fell back to their own `"md"` default, so a 390px
+ * phone and a 1440px desktop got identical 32px floors and the responsive
+ * preset in the shell was decoration. The stage now publishes the real value
+ * and every tile reads it, without six call sites having to thread it through.
+ */
+const CellSizeContext = React.createContext<BoardTileSize | null>(null);
+
+export function CellSizeProvider({
+  value,
+  children,
+}: {
+  value: BoardTileSize;
+  children: React.ReactNode;
+}): React.ReactElement {
+  return <CellSizeContext.Provider value={value}>{children}</CellSizeContext.Provider>;
+}
+
+/**
  * Border treatment of a tile. Grid lines are supplied by the parent board
  * container, so tiles themselves only carry a hairline ring.
  */
@@ -105,7 +128,7 @@ export interface BoardTileProps
  * cell from collapsing below a usable tap size on a dense grid.
  */
 const SIZE_CLASSES: Record<BoardTileSize, string> = {
-  sm: "min-h-[22px]",
+  sm: "min-h-[1.375rem]",
   md: "min-h-8",
   lg: "min-h-11",
 };
@@ -122,8 +145,8 @@ const SIZE_CLASSES: Record<BoardTileSize, string> = {
  */
 const EMPHASIS_CLASSES: Record<BoardTileEmphasis, string> = {
   none: "",
-  subtle: "ring-1 ring-inset ring-board-border",
-  strong: "ring-1 ring-inset ring-board-dark",
+  subtle: "ring-1 ring-inset ring-rule",
+  strong: "ring-1 ring-inset ring-ink",
 };
 
 /**
@@ -136,9 +159,9 @@ const EMPHASIS_CLASSES: Record<BoardTileEmphasis, string> = {
  * stronger signal at small sizes: on a phone a hollow ring one-third the width
  * of a square is three faint hairlines, where a solid dot is a dot.
  */
-const DEFAULT_SELECTED_RING = "ring-2 ring-inset ring-board-dark";
-const LAST_MOVE_RING = "ring-2 ring-inset ring-amber-400/80";
-const DEFAULT_TARGET_DOT = "after:bg-board-dark/60";
+const DEFAULT_SELECTED_RING = "ring-2 ring-inset ring-accent";
+const LAST_MOVE_RING = "ring-2 ring-inset ring-ink/40";
+const DEFAULT_TARGET_DOT = "after:bg-ink/55";
 /**
  * The winning ring, inset like the selection one: a ring painted *outside* a
  * tile would be clipped by the board container's `overflow-hidden` on a cell
@@ -159,7 +182,7 @@ const WINNING_RING = "ring-4 ring-inset ring-win";
  */
 export function BoardTile({
   label,
-  size = "md",
+  size: sizeProp = "md",
   shape = "square",
   selected = false,
   isLegalTarget = false,
@@ -177,6 +200,11 @@ export function BoardTile({
   type,
   ...rest
 }: BoardTileProps) {
+  // The layout's preset wins over the prop's default, so a phone gets the
+  // smaller floor and a large viewport gets the larger one without any board
+  // view being told which it is.
+  const size = React.useContext(CellSizeContext) ?? sizeProp;
+
   // Exactly one ring, chosen in one place.
   //
   // Two `ring-*` utilities on the same element are a CSS conflict whose winner
@@ -232,8 +260,8 @@ export function BoardTile({
         // Exactly one hover wash, chosen here for the same reason the ring is.
         // A disabled tile still opts out, below: a locked board must not invite
         // a click by lighting up under the pointer.
-        hoverWashClass ?? "hover:bg-board-subtle/60",
-        "focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-board-dark",
+        hoverWashClass ?? "hover:bg-fill/70",
+        "focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-accent",
         "disabled:cursor-not-allowed disabled:hover:bg-transparent",
         // A legal destination is a dot painted on top of the tile, drawn with
         // an absolutely positioned pseudo-element. It never consumes layout
@@ -253,7 +281,7 @@ export function BoardTile({
           data-winning-cell=""
           className={cn(
             "pointer-events-none absolute inset-0 bg-win-wash",
-            winningWashClass ?? (shape === "circle" ? "rounded-full" : "rounded-md")
+            winningWashClass ?? (shape === "circle" ? "rounded-full" : "rounded-hair")
           )}
         />
       ) : null}

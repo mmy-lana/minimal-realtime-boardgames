@@ -22,6 +22,7 @@
  * can be trusted in a two-player room at all.
  */
 
+import Link from "next/link";
 import { useCallback, useEffect, useRef, useState } from "react";
 
 import { useSupabaseRealtime } from "@/hooks/useSupabaseRealtime";
@@ -264,7 +265,7 @@ export function RealtimeGameRoute({
   // player taps "Copy link" and nothing happens and nothing is said. The
   // fallback uses the legacy selection trick, which works wherever a document
   // exists.
-  const fallbackCopy = (text: string) => {
+  const fallbackCopy = useCallback((text: string) => {
     try {
       const textarea = document.createElement("textarea");
       textarea.value = text;
@@ -278,7 +279,7 @@ export function RealtimeGameRoute({
       // Best effort: a browser that refuses both paths has no copy affordance
       // left, and the URL is visible in the address bar regardless.
     }
-  };
+  }, []);
 
   const copyLink = useCallback(() => {
     const url = window.location.href;
@@ -289,7 +290,7 @@ export function RealtimeGameRoute({
     } else {
       fallbackCopy(url);
     }
-  }, []);
+  }, [fallbackCopy]);
 
   // Verification gates the board. Until the replay has agreed with the
   // server's snapshot, every input stays locked. The gate is passed explicitly
@@ -301,29 +302,45 @@ export function RealtimeGameRoute({
 
   if (entry.state === "blocked") {
     return (
-      <div className="flex min-h-dvh flex-col items-center justify-center gap-3 bg-board-light p-6 text-center text-board-dark">
-        <h1 className="text-lg font-semibold">This room is not available</h1>
-        <p className="max-w-sm text-sm text-board-muted">{entry.message}</p>
-        <p className="max-w-sm text-xs text-board-muted">
-          Rooms need a running Supabase instance and a matching `.env.local`. Check the server
-          before opening an invite link.
+      <main className="shell items-center justify-center gap-3 p-6 text-center">
+        <p className="label">Room unavailable</p>
+        <h1 className="max-w-md text-title font-semibold tracking-tight text-ink">
+          This room is not available
+        </h1>
+        <p className="max-w-sm text-body text-ink-muted">{entry.message}</p>
+        <p className="max-w-sm text-meta text-ink-muted">
+          Rooms need a running Supabase instance and a matching <code className="mono">.env.local</code>.
+          Check the server before opening an invite link.
         </p>
-      </div>
+        {/* A dead end is a bug, not a state. Someone who followed an invite
+            into an unconfigured server still has a game they can play, and the
+            page has to offer the way out rather than describe the problem and
+            stop. */}
+        <div className="mt-2 flex flex-wrap items-center justify-center gap-2">
+          <Link href="/" className="btn btn--primary">
+            Back to games
+          </Link>
+          <Link href={`/${gameKind}`} className="btn btn--secondary">
+            Play a local match
+          </Link>
+        </div>
+      </main>
     );
   }
 
   if (entry.state === "loading" || !session) {
     return (
-      <div
+      <main
         role="status"
         aria-live="polite"
-        className="flex min-h-dvh flex-col items-center justify-center gap-2 bg-board-light text-board-dark"
+        className="shell items-center justify-center gap-2 p-6 text-center"
       >
-        <p className="text-sm text-board-muted">Joining the room…</p>
-        <p className="text-xs text-board-muted">
+        <p className="label">Room invite</p>
+        <p className="text-body text-ink">Joining the room…</p>
+        <p className="text-meta text-ink-muted">
           The move log is replayed before the board unlocks.
         </p>
-      </div>
+      </main>
     );
   }
 

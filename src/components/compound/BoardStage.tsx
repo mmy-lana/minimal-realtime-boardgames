@@ -49,6 +49,7 @@ import type { ReactNode } from "react";
 import { GameKind } from "@/engine/types";
 import { cn } from "@/lib/utils";
 import type { BoardCellSize } from "../boards/boardViewTypes";
+import { CellSizeProvider } from "../primitives/BoardTile";
 
 export type { BoardCellSize };
 
@@ -109,7 +110,11 @@ export function BoardStage({
       data-cell-size={size}
       data-desktop={isDesktop ? "true" : undefined}
       className={cn(
-        "relative mx-auto w-full max-w-[min(92vw,620px)] shrink-0 overflow-hidden p-2",
+        // The plate the board is printed on: a paper field with one hairline
+        // around it. No shadow and no radius — the plate is a sheet laid on the
+        // table, and its edge is a rule.
+        "relative mx-auto w-full max-w-[min(92vw,620px)] shrink-0 overflow-hidden",
+        "border border-rule-strong bg-paper p-3",
         className
       )}
       style={{ aspectRatio: STAGE_ASPECT_RATIO[gameKind] }}
@@ -118,7 +123,10 @@ export function BoardStage({
           board decides to be, and it stretches to the frame so a short board
           (Connect Four's 7:6) is centred against a stable height rather than
           collapsing the frame. */}
-      <div className="flex h-full w-full items-center justify-center">{children}</div>
+      <div className="flex h-full w-full items-center justify-center">
+        {/* The preset the shell chose, published to every tile on the board. */}
+        <CellSizeProvider value={size}>{children}</CellSizeProvider>
+      </div>
     </div>
   );
 }

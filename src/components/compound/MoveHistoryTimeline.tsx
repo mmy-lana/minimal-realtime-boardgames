@@ -61,6 +61,7 @@ export function MoveHistoryTimeline({
 
   // Follow the newest ply as it arrives, but only when the user has not
   // scrolled up to read earlier moves themselves.
+  // biome-ignore lint/correctness/useExhaustiveDependencies: moves.length is the intentional re-run trigger (new ply arrived); the effect deliberately touches only the DOM refs
   useEffect(() => {
     const list = listRef.current;
     if (!list || isCollapsed) return;
@@ -79,7 +80,7 @@ export function MoveHistoryTimeline({
   const renderPly = (move: MoveRecord | null) => {
     if (!move) {
       return (
-        <span className="text-xs text-board-muted/70" aria-label="No move">
+        <span className="mono text-micro text-ink-muted/70" role="img" aria-label="No move">
           —
         </span>
       );
@@ -88,9 +89,12 @@ export function MoveHistoryTimeline({
     const isLocal = move.player === localSeat;
     return (
       <span
+        // The newest ply is struck into the card: inverted ink on paper, the
+        // only filled cell in the list. Everything older is plain mono text, so
+        // "where the match is" needs no colour at all.
         className={cn(
-          "inline-flex items-center gap-1 rounded px-1.5 py-0.5 text-xs tabular-nums transition-colors",
-          isLatest ? "bg-board-subtle font-semibold text-board-dark" : "text-board-dark/80",
+          "mono inline-flex items-center px-1.5 py-0.5 text-micro transition-colors",
+          isLatest ? "bg-ink font-semibold text-paper" : "text-ink-soft",
           move.player === "black" ? "justify-self-start" : "justify-self-end"
         )}
         title={`Ply ${move.ply} · ${formatRelativeTime(move.timestamp)}${
@@ -98,7 +102,7 @@ export function MoveHistoryTimeline({
         }`}
       >
         {isPass(move) ? (
-          <span className="italic text-board-muted">pass</span>
+          <span className={isLatest ? "italic text-paper" : "italic text-ink-muted"}>pass</span>
         ) : (
           notationFor(move, gameKind)
         )}
@@ -111,10 +115,10 @@ export function MoveHistoryTimeline({
       aria-label="Move history"
       className={cn("flex min-h-0 flex-col", className)}
     >
-      <div className="flex items-center justify-between gap-2 pb-2">
-        <h2 className="text-xs font-semibold uppercase tracking-wider text-board-muted">
+      <div className="flex items-center justify-between gap-2 border-b border-rule pb-2">
+        <h2 className="label label-ink flex items-baseline gap-2">
           Moves
-          <span className="ml-2 font-normal normal-case tracking-normal tabular-nums">
+          <span className="num text-meta font-medium normal-case tracking-normal text-ink-muted">
             {moves.length}
           </span>
         </h2>
@@ -123,7 +127,7 @@ export function MoveHistoryTimeline({
           onClick={() => setIsCollapsed((current) => !current)}
           aria-expanded={!isCollapsed}
           aria-controls="move-history-list"
-          className="rounded px-2 py-1 text-xs text-board-muted underline-offset-2 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-board-dark md:hidden"
+          className="btn btn--quiet btn--sm md:hidden"
         >
           {isCollapsed ? "Show" : "Hide"}
         </button>
@@ -134,22 +138,23 @@ export function MoveHistoryTimeline({
           id="move-history-list"
           ref={listRef}
           className={cn(
-            // Section 5.1 requires max-h-36 on compact mobile and a 480px cap
-            // from the tablet breakpoint up; both are scroll regions, and the
-            // list is `min-h-0` so the flex parent can actually shrink it.
+            // Compact mobile gets a short scroll region; from the tablet
+            // breakpoint up the list is capped at 480px. Both are scroll
+            // regions, and the list is `min-h-0` so the flex parent can
+            // actually shrink it.
             "scrollbar-none min-h-0 overflow-y-auto pr-1",
-            "max-h-36 md:max-h-[480px]"
+            "max-h-36 md:max-h-[480px]",
           )}
         >
           {rows.length === 0 ? (
-            <li className="py-3 text-xs text-board-muted">No moves yet.</li>
+            <li className="py-2 text-meta text-ink-muted">No moves yet.</li>
           ) : (
             rows.map((row) => (
               <li
                 key={row.index}
-                className="grid grid-cols-[1.5rem_1fr_1fr] items-center gap-1 border-b border-hairline/70 py-1 last:border-b-0"
+                className="grid grid-cols-[1.75rem_1fr_1fr] items-center gap-1 border-b border-rule py-1 last:border-b-0"
               >
-                <span className="text-[11px] tabular-nums text-board-muted/80">{row.index}.</span>
+                <span className="mono text-micro text-ink-muted">{row.index}</span>
                 {renderPly(row.black)}
                 {renderPly(row.white)}
               </li>

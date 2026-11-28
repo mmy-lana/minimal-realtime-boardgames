@@ -19,20 +19,23 @@ export interface BadgeProps extends React.HTMLAttributes<HTMLSpanElement> {
   children: React.ReactNode;
 }
 
+/* Tones are painted by `.badge--*` in `globals.css`. A live badge inverts to
+   ink-on-paper — the printed "filled" mark on the scorecard — while pending and
+   error carry their own wash so a queued move never reads as a lost one. */
 const TONE_CLASSES: Record<BadgeTone, string> = {
-  neutral: "border-board-border text-board-dark bg-board-light",
-  live: "border-transparent bg-board-dark text-white",
-  pending: "border-status-pending text-status-pending bg-board-light",
-  error: "border-status-error text-status-error bg-board-light",
-  outline: "border-board-border text-board-muted bg-transparent",
+  neutral: "",
+  live: "badge--live",
+  pending: "badge--pending",
+  error: "badge--error",
+  outline: "badge--outline",
 };
 
 const DOT_CLASSES: Record<BadgeTone, string> = {
-  neutral: "bg-board-muted",
+  neutral: "bg-ink-muted",
   live: "bg-status-live",
   pending: "bg-status-pending",
   error: "bg-status-error",
-  outline: "bg-board-border",
+  outline: "bg-ink",
 };
 
 /**
@@ -51,17 +54,13 @@ export function Badge({
   return (
     <span
       {...rest}
-      className={cn(
-        "inline-flex items-center gap-1.5 border px-2 py-0.5 font-mono text-[10px] uppercase leading-none tracking-wider whitespace-nowrap",
-        TONE_CLASSES[tone],
-        className,
-      )}
+      className={cn("badge", TONE_CLASSES[tone], className)}
     >
       {withDot ? (
         <span
           aria-hidden="true"
           className={cn(
-            "size-1.5 shrink-0 rounded-full",
+            "badge-dot",
             DOT_CLASSES[tone],
             dotMotion === "pulse" && "animate-pulse",
           )}

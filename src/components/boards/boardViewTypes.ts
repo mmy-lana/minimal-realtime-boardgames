@@ -101,13 +101,13 @@ export function isLastMove(
 /** Tailwind class for the halo that marks a reachable target. */
 export function targetRing(role: SquareRole): string {
   return role === "target"
-    ? "after:pointer-events-none after:absolute after:inset-[18%] after:rounded-full after:border-2 after:border-board-muted/70"
+    ? "after:pointer-events-none after:absolute after:inset-[18%] after:rounded-full after:border after:border-ink/60"
     : "";
 }
 
 /** Tailwind class for the last-move wash. */
 export function lastMoveWash(role: SquareRole): string {
   return role === "last-move"
-    ? "bg-board-subtle/50"
+    ? "bg-fill/60"
     : "";
 }

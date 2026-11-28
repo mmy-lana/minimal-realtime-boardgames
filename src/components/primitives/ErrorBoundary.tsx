@@ -182,29 +182,33 @@ export class ErrorBoundary extends React.Component<ErrorBoundaryProps, ErrorBoun
     if (fallback) return <React.Fragment>{fallback(error, this.reset)}</React.Fragment>;
 
     return (
+      // A fault is printed, not alarmed with colour: chalk paper, an alert
+      // hairline down the left edge, the message in the mono face — the same
+      // treatment the sync notices get, so an error and a warning cannot be
+      // told apart by decoration alone.
       <div
         role="alert"
-        className="flex w-full flex-col items-start gap-4 border border-status-error/40 bg-status-error/5 p-6 text-board-dark"
+        className="flex w-full flex-col items-start gap-4 border border-alert border-l-[3px] bg-paper p-5 text-ink md:p-6"
       >
-        <div className="flex flex-col gap-1">
-          <h2 className="text-sm font-semibold uppercase tracking-wider text-status-error">
-            {fallbackTitle}
-          </h2>
-          <p className="text-sm text-board-muted">
+        <div className="flex flex-col gap-1.5">
+          <h2 className="text-lead font-semibold tracking-tight text-alert">{fallbackTitle}</h2>
+          <p className="text-meta leading-relaxed text-ink-muted">
             The rest of the app is still usable. You can try again, or clear this device&apos;s
             saved games if the problem is the saved data itself.
           </p>
         </div>
 
-        <p className="max-w-prose break-words font-mono text-xs text-board-muted">{error.message}</p>
+        <p className="max-w-prose break-words border border-rule bg-fill px-2.5 py-1.5 font-mono text-micro text-ink-soft">
+          {error.message}
+        </p>
 
         {confirmingReset ? (
           <div
             role="alertdialog"
             aria-label="Confirm clearing local data"
-            className="flex flex-col gap-3 border border-status-error/40 bg-board-light p-4"
+            className="flex flex-col gap-3 border border-alert bg-alert-wash p-4"
           >
-            <p className="text-sm text-board-dark">
+            <p className="text-meta leading-relaxed text-ink">
               This permanently deletes every saved game and any move not yet uploaded from this
               device. It cannot be undone.
             </p>

@@ -29,17 +29,23 @@
  */
 
 import { useMemo, useRef, useState } from "react";
-
-import { assertBoardSnapshot, Coordinates } from "@/engine/types";
-import { GOMOKU_SIZE } from "@/engine/rules/gomoku";
-import { cn, formatGridSquare } from "@/lib/utils";
 import { BoardTile } from "@/components/primitives/BoardTile";
+import { GOMOKU_SIZE } from "@/engine/rules/gomoku";
+import { assertBoardSnapshot, type Coordinates } from "@/engine/types";
+import { cn, formatGridSquare } from "@/lib/utils";
 import type { BoardViewProps } from "./boardViewTypes";
-import { coordKey, isLastMove, SquareRole, squareRole } from "./boardViewTypes";
+import { coordKey, isLastMove, type SquareRole, squareRole } from "./boardViewTypes";
 
-/** The board's wood, and the ink its grid is drawn in. */
-const WOOD = "bg-[#DCB35C]";
-const LINE = "#4A3718";
+/* The board is a printed sheet, not wood: chalk paper with the grid struck in
+   the page ink. There is no grain, no shading and no drop shadow — the lines and
+   the stones are the whole drawing.
+
+   `LINE` is the one literal colour in the board suite, and it has to be: it is
+   interpolated into a `linear-gradient` that *draws a one-pixel rule*, which
+   Tailwind cannot express as a token. It is the same ink as `--color-ink`, kept
+   adjacent to the token it mirrors so the two cannot drift. */
+const BOARD = "bg-paper";
+const LINE = "#17150f";
 
 /**
  * Hoshi — the traditional star points. They sit on the same five intersections
@@ -68,15 +74,13 @@ function Stone({ color, marked }: { color: "black" | "white"; marked: boolean })
     <span className="relative block w-full" style={{ aspectRatio: "1 / 1" }}>
       <span
         aria-hidden="true"
+        // Flat discs with a ring, never spheres: a radial gradient and a drop
+        // shadow would be a rendering of light, and this board is printed. The
+        // paper stone carries an ink rim so it separates from the paper sheet,
+        // and neither stone relies on shading to be found on the board.
         className={cn(
-          "absolute inset-0 rounded-full",
-          color === "black"
-            ? // Jet black with a single specular highlight in the upper left, so
-              // the stone reads as a solid sphere rather than a flat circle.
-              "bg-[radial-gradient(circle_at_32%_26%,#52525b_0%,#18181b_42%,#000000_100%)] shadow-[0_2px_5px_rgba(0,0,0,0.6)]"
-            : // Pearl white: a bright face, a light rim to separate it from the
-              // wood, and a soft shadow to seat it on the line.
-              "bg-white border border-neutral-300 shadow-[0_2px_5px_rgba(0,0,0,0.35)]"
+          "absolute inset-0 rounded-full border",
+          color === "black" ? "border-ink bg-ink" : "border-ink bg-paper"
         )}
       />
       {/* The last move is marked the way it is on a real board: a small pip in
@@ -87,7 +91,7 @@ function Stone({ color, marked }: { color: "black" | "white"; marked: boolean })
           aria-hidden="true"
           className={cn(
             "absolute left-1/2 top-1/2 block size-[24%] -translate-x-1/2 -translate-y-1/2 rounded-full",
-            color === "black" ? "bg-neutral-300" : "bg-neutral-900"
+            color === "black" ? "bg-paper" : "bg-ink"
           )}
         />
       ) : null}
@@ -149,16 +153,30 @@ export function GomokuBoardView({
   };
 
   return (
-    <div
+    // A 15x15 board is 225 targets, and WCAG 2.5.8 wants each of them to be at
+    // least 24x24. Fifteen cells of 24px is 360px — wider than the stage on a
+    // 390px phone — so the board is allowed to be exactly that wide and the
+    // wrapper takes the overflow, rather than shrinking the cells below the
+    // minimum and asking a finger to hit a 22px square. On anything wider than
+    // a small phone the board fits and the wrapper never scrolls; the scrollbar
+    // is hidden because a permanent rail under a game board is noise, and the
+    // board's own frame reads as the edge of the sheet.
+    <div className="w-full overflow-x-auto overscroll-x-contain scrollbar-none">
+      <div
       ref={gridRef}
-      role="grid"
+      role="group"
       aria-label={label}
-      aria-rowcount={GOMOKU_SIZE}
-      aria-colcount={GOMOKU_SIZE}
       aria-disabled={disabled || undefined}
       className={cn(
-        "grid w-full gap-0 overflow-hidden rounded-md border-2 border-[#4A3718] p-0 shadow-md",
-        WOOD
+        // Square, always. The rows used to be sized by the tile's own 32px
+        // minimum height while the columns were sized by the width, so on a
+        // phone the board came out 15 x 15 rectangles — an oblong board with
+        // stones floating in cells that were wider than they were tall. The
+        // row template and the aspect ratio pin both axes to the same number,
+        // and the minimum width is that tile minimum times fifteen, so a cell
+        // is never smaller than the 24px target minimum WCAG asks for.
+        "grid aspect-square w-full min-w-[482px] grid-rows-[repeat(15,minmax(0,1fr))] gap-0 overflow-hidden border border-ink p-0",
+        BOARD
       )}
       style={{
         gridTemplateColumns: `repeat(${GOMOKU_SIZE}, minmax(0, 1fr))`,
@@ -221,9 +239,9 @@ export function GomokuBoardView({
               className={cn(
                 "bg-transparent",
                 STONE_INSET,
-                "hover:bg-black/5",
+                "hover:bg-ink/5",
                 "disabled:hover:bg-transparent",
-                selected && "bg-black/10"
+                selected && "bg-ink/10"
               )}
             >
               {cell !== null ? (
@@ -231,19 +249,17 @@ export function GomokuBoardView({
               ) : showGhost ? (
                 <span
                   aria-hidden="true"
-                  className="block w-full animate-pulse rounded-full border-2 border-dashed border-[#4A3718] bg-black/10"
+                  className="block w-full animate-pulse rounded-full border border-dashed border-ink bg-ink/10"
                   style={{ aspectRatio: "1 / 1" }}
                 />
               ) : isHoshi ? (
-                <span
-                  aria-hidden="true"
-                  className="block size-[18%] rounded-full bg-[#4A3718]"
-                />
+                <span aria-hidden="true" className="block size-[18%] rounded-full bg-ink" />
               ) : null}
             </BoardTile>
           );
         })
       )}
+      </div>
     </div>
   );
 }

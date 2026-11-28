@@ -39,13 +39,14 @@ export interface SegmentedControlProps<TValue extends string> {
   id?: string;
 }
 
-const TRACK_CLASSES = "inline-flex w-full border border-board-border bg-board-light p-0.5";
-const ITEM_BASE_CLASSES =
-  "relative flex-1 select-none text-center font-medium uppercase tracking-wide transition-colors duration-100";
-
+/* The track and its items are printed in `globals.css` (`.seg`, `.seg-item`),
+   including the selected, hover, disabled and focus states. The component only
+   reports state through `data-*`, so there is exactly one place where a
+   selected segment gets its ink. */
+const TRACK_CLASSES = "seg";
 const SIZE_CLASSES = {
-  sm: { track: "h-8 text-[11px]", item: "px-2" },
-  md: { track: "h-10 text-xs", item: "px-3" },
+  sm: { track: "seg--sm", item: "" },
+  md: { track: "", item: "" },
 } as const;
 
 /**
@@ -82,10 +83,7 @@ export function SegmentedControl<TValue extends string>({
       <label
         id={`${baseId}-label`}
         htmlFor={`${baseId}-input-${value}`}
-        className={cn(
-          "mb-1.5 block font-mono text-[10px] uppercase tracking-widest text-board-muted",
-          labelHidden && "sr-only",
-        )}
+        className={cn("label mb-1.5 block", labelHidden && "sr-only")}
       >
         {label}
       </label>
@@ -93,7 +91,7 @@ export function SegmentedControl<TValue extends string>({
       {isEmpty ? (
         <div
           role="status"
-          className={cn(TRACK_CLASSES, "items-center justify-center text-xs text-board-muted")}
+          className={cn(TRACK_CLASSES, "items-center justify-center text-meta text-ink-muted")}
         >
           No options available
         </div>
@@ -115,17 +113,13 @@ export function SegmentedControl<TValue extends string>({
                 key={option.value}
                 htmlFor={inputId}
                 title={isDisabled ? option.disabledReason : undefined}
-                className={cn(
-                  ITEM_BASE_CLASSES,
-                  SIZE_CLASSES[size].item,
-                  "flex items-center justify-center",
-                  isSelected ? "bg-board-dark text-white" : "text-board-muted",
-                  !isDisabled && !isSelected && "hover:bg-board-subtle hover:text-board-dark",
-                  isDisabled && "cursor-not-allowed opacity-40",
-                  // A radio input is the accessible control; the label is the
-                  // painted surface.
-                  "has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-board-dark",
-                )}
+                // A radio input is the accessible control; the label is the
+                // painted surface. The paint lives in `.seg-item`, keyed on the
+                // data attributes below, so a selected segment cannot end up
+                // with two competing background utilities.
+                data-selected={isSelected}
+                data-disabled={isDisabled}
+                className={cn("seg-item", SIZE_CLASSES[size].item)}
               >
                 <input
                   id={inputId}
@@ -155,7 +149,7 @@ export function SegmentedControl<TValue extends string>({
       )}
 
       {resolvedHint ? (
-        <p id={hintId} className="mt-1.5 text-xs leading-relaxed text-board-muted">
+        <p id={hintId} className="fine mt-1.5">
           {resolvedHint}
         </p>
       ) : null}

@@ -110,106 +110,160 @@ export function GameLobby({ games, initialMode }: GameLobbyProps): React.ReactEl
   const canStart = pendingKind === null;
 
   return (
-    <div className="mx-auto flex w-full max-w-5xl flex-1 flex-col px-4 py-8 md:py-12">
-      <header className="flex flex-col gap-4 border-b border-hairline pb-6 sm:flex-row sm:items-end sm:justify-between">
-        <div className="min-w-0">
-          <h1 className="text-xl font-semibold tracking-tight sm:text-2xl">Minimal Board Games</h1>
-          <p className="mt-1 text-xs uppercase tracking-widest text-board-muted">
-            Offline-first &middot; Realtime &middot; Six classic rulesets
-          </p>
+    <div className="shell">
+      {/* The club masthead. One oxblood rule, the house name, and the state of
+          the table — nothing else belongs up here. */}
+      <header className="masthead">
+        <div className="measure flex items-center gap-3 py-3">
+          <span className="brand-mark" aria-hidden="true">
+            <BoardMark />
+          </span>
+          <div className="min-w-0 flex-1">
+            <h1 className="brand-word">Minimal Board Games</h1>
+            <span className="brand-note">Six rulesets · one device or one room</span>
+          </div>
+          <NetworkIndicator
+            connection="idle"
+            isOnline={isOnline}
+            pendingCount={pendingCount}
+            syncState="synced"
+            className="shrink-0"
+          />
         </div>
-        <NetworkIndicator
-          connection="idle"
-          isOnline={isOnline}
-          pendingCount={pendingCount}
-          syncState="synced"
-          className="self-start sm:self-auto"
-        />
       </header>
 
-      <div className="mt-6 max-w-sm">
-        <SegmentedControl
-          name="session-mode"
-          label="Mode"
-          value={mode}
-          onChange={(next) => {
-            setMode(next);
-            setError(null);
-          }}
-          options={MODE_OPTIONS}
-          hint={
-            mode === "offline_local"
-              ? "Played on this device. Moves are written to IndexedDB and never leave it."
-              : "Creates a room and subscribes to its Supabase Realtime channel. Share the link to invite an opponent."
-          }
-        />
-      </div>
+      <main className="measure flex flex-1 flex-col gap-6 py-8 md:py-10">
+        {/* The sheet's own title block: what this page is on the left, the one
+            decision it asks for (where the match is played) on the right. The
+            mode control is not per game because it is a statement about the
+            whole session. */}
+        <div className="flex flex-col gap-5 border-b border-rule pb-6 lg:flex-row lg:items-end lg:justify-between">
+          <div className="min-w-0 max-w-prose">
+            <p className="label">The club sheet</p>
+            <h2 className="mt-1 text-figure font-semibold tracking-tight text-ink">
+              Pick a table
+            </h2>
+            <p className="lede mt-2 max-w-xl">
+              Six classic rulesets, played hot-seat on this device or in a room you share with one
+              opponent. Everything you play is saved locally first.
+            </p>
+          </div>
 
-      {mode === "online_realtime" && !isOnline ? (
-        <p
-          role="status"
-          className="mt-4 rounded-md border border-warning/40 bg-warning/10 px-3 py-2 text-xs text-board-dark"
-        >
-          {status === "checking" ? "Checking the connection…" : "You are offline."} Realtime rooms
-          are unavailable until the connection returns; Local games are unaffected.
-        </p>
-      ) : null}
+          <div className="w-full shrink-0 lg:max-w-xs">
+            <SegmentedControl
+              name="session-mode"
+              label="Where to play"
+              value={mode}
+              onChange={(next) => {
+                setMode(next);
+                setError(null);
+              }}
+              options={MODE_OPTIONS}
+              hint={
+                mode === "offline_local"
+                  ? "Played on this device. Moves are written to IndexedDB and never leave it."
+                  : "Creates a room and subscribes to its Supabase Realtime channel. Share the link to invite an opponent."
+              }
+            />
+          </div>
+        </div>
 
-      {error ? (
-        <p role="alert" className="mt-4 rounded-md border border-error/40 bg-error/10 px-3 py-2 text-xs text-board-dark">
-          {error}
-        </p>
-      ) : null}
+        {mode === "online_realtime" && !isOnline ? (
+          <p role="status" className="notice notice--caution">
+            <span className="mono text-micro uppercase tracking-[0.12em]">Offline</span>
+            {status === "checking" ? "Checking the connection…" : "You are offline."} Realtime rooms
+            are unavailable until the connection returns; Local games are unaffected.
+          </p>
+        ) : null}
 
-      {queueError && mode === "online_realtime" ? (
-        <p role="status" className="mt-4 rounded-md border border-hairline bg-board-subtle px-3 py-2 text-xs text-board-muted">
-          {queueError} Your {pendingCount === 1 ? "move is" : "moves are"} queued locally and will be
-          sent when the connection recovers.
-        </p>
-      ) : null}
+        {error ? (
+          <p role="alert" className="notice notice--alert">
+            {error}
+          </p>
+        ) : null}
 
-      <ul className="mt-6 grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
-        {games.map((game) => (
-          <li key={game.kind}>
-            <button
-              type="button"
-              onClick={() => start(game.kind)}
-              disabled={!canStart}
-              aria-label={`Play ${game.name} ${mode === "offline_local" ? "locally" : "in realtime"}`}
-              className="group flex h-full w-full flex-col justify-between rounded-lg border border-hairline bg-board-light p-5 text-left transition-colors hover:border-board-dark hover:bg-board-subtle focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-board-dark disabled:cursor-not-allowed disabled:opacity-60"
-            >
-              <div>
-                <p className="font-mono text-[11px] uppercase tracking-widest text-board-muted">
-                  {game.gridLabel}
-                </p>
-                <h2 className="mt-1.5 text-base font-semibold">{game.name}</h2>
-                <p className="mt-1.5 text-xs leading-relaxed text-board-muted">{game.description}</p>
-              </div>
-              <span className="mt-6 flex items-center justify-between text-xs text-board-muted">
-                <span>
-                  {game.players} &middot;{" "}
-                  {mode === "offline_local" ? "Local" : "Realtime"}
-                </span>
-                <span
-                  aria-hidden="true"
-                  className="transition-transform group-hover:translate-x-0.5 motion-reduce:transition-none"
+        {queueError && mode === "online_realtime" ? (
+          <p role="status" className="notice">
+            {queueError} Your {pendingCount === 1 ? "move is" : "moves are"} queued locally and will
+            be sent when the connection recovers.
+          </p>
+        ) : null}
+
+        {/* The six tables, numbered like a printed fixture list. */}
+        <section aria-labelledby="tables-heading" className="flex flex-col gap-3">
+          <div className="section-head">
+            <h2 id="tables-heading" className="label label-ink">
+              Tables
+            </h2>
+            <span className="section-head-rule" aria-hidden="true" />
+            <span className="card-meta">{games.length} games</span>
+          </div>
+          <ul className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
+            {games.map((game, index) => (
+              <li key={game.kind}>
+                <button
+                  type="button"
+                  onClick={() => start(game.kind)}
+                  disabled={!canStart}
+                  className="entry group"
                 >
-                  &rarr;
-                </span>
-              </span>
-            </button>
-          </li>
-        ))}
-      </ul>
+                  <div className="min-w-0">
+                    <span className="card-index">{String(index + 1).padStart(2, "0")}</span>
+                    {/* The accessible name is the card's own text with a verb
+                        tucked in beside it, so it still opens with the game's
+                        name. An `aria-label` that summarised the card instead
+                        would break WCAG 2.5.3: a speech user saying
+                        "Tic-Tac-Toe" cannot reach a control whose name is
+                        "Play Tic-Tac-Toe locally". */}
+                    <span className="sr-only">Play </span>
+                    <h3 className="mt-1 text-lead font-semibold leading-tight tracking-tight text-ink">
+                      {game.name}
+                    </h3>
+                    <p className="mt-1.5 text-meta leading-relaxed text-ink-muted">
+                      {game.description}
+                    </p>
+                  </div>
+                  <div className="entry-foot">
+                    <span className="label">
+                      {game.gridLabel} · {game.players} players
+                    </span>
+                    <span className="flex items-center gap-1.5 font-mono text-micro uppercase tracking-[0.12em] text-ink">
+                      {mode === "offline_local" ? "Local" : "Realtime"}
+                      <span
+                        aria-hidden="true"
+                        className="transition-transform group-hover:translate-x-0.5 motion-reduce:transition-none"
+                      >
+                        &rarr;
+                      </span>
+                    </span>
+                  </div>
+                </button>
+              </li>
+            ))}
+          </ul>
+        </section>
 
-      <RecentSessionsBoundary />
+        <RecentSessionsBoundary />
 
-      <footer className="mt-8 border-t border-hairline pt-4">
-        <p className="text-xs text-board-muted">
-          Sessions persist in IndexedDB. Nothing is sent anywhere in Local mode.
-        </p>
-      </footer>
+        <footer className="mt-auto border-t border-rule pt-3">
+          <p className="label">
+            Sessions persist in IndexedDB · nothing is sent anywhere in Local mode
+          </p>
+        </footer>
+      </main>
     </div>
+  );
+}
+
+/** A four-square board mark, drawn rather than typed. */
+function BoardMark(): React.ReactElement {
+  return (
+    <span aria-hidden="true" className="grid grid-cols-2 gap-px">
+      <span className="size-1.5 bg-paper" />
+      <span className="size-1.5 border border-paper" />
+      <span className="size-1.5 border border-paper" />
+      <span className="size-1.5 bg-paper" />
+    </span>
   );
 }
 
@@ -238,9 +292,13 @@ function RecentSessions(): React.ReactElement | null {
 
   if (validSessions.length === 0) {
     return (
-      <section aria-label="Recent sessions" className="mt-8">
-        <h2 className="text-xs font-semibold uppercase tracking-wider text-board-muted">Recent</h2>
-        <p className="mt-2 text-xs text-board-muted">
+      <section aria-label="Recent sessions" className="flex flex-col gap-3">
+        <div className="section-head">
+          <h2 className="label label-ink">Recent</h2>
+          <span className="section-head-rule" aria-hidden="true" />
+          <span className="card-meta">none saved</span>
+        </div>
+        <p className="text-meta text-ink-muted">
           No saved sessions yet. Pick a game above to start one.
         </p>
       </section>
@@ -248,9 +306,13 @@ function RecentSessions(): React.ReactElement | null {
   }
 
   return (
-    <section aria-label="Recent sessions" className="mt-8">
-      <h2 className="text-xs font-semibold uppercase tracking-wider text-board-muted">Recent</h2>
-      <ul className="mt-2 divide-y divide-hairline border-y border-hairline">
+    <section aria-label="Recent sessions" className="flex flex-col gap-3">
+      <div className="section-head">
+        <h2 className="label label-ink">Recent</h2>
+        <span className="section-head-rule" aria-hidden="true" />
+        <span className="card-meta">{validSessions.length} saved</span>
+      </div>
+      <ul className="border-t border-rule">
         {validSessions.map((session) => {
           // Narrowed by the filter above, so this is a catalog lookup, not a
           // speculative one. `getGameMetadata` is total, which is what keeps a
@@ -261,15 +323,13 @@ function RecentSessions(): React.ReactElement | null {
               ? `/${session.gameKind}/${session.id}`
               : `/${session.gameKind}?session=${session.id}`;
           return (
-            <li key={session.id}>
+            <li key={session.id} className="border-b border-rule">
               <Link
                 href={href}
-                className="flex items-center gap-3 py-2.5 text-sm transition-colors hover:bg-board-subtle focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-board-dark"
+                className="row-link focus-visible:-outline-offset-2"
               >
-                <span className="min-w-0 flex-1 truncate">
-                  {meta.name}
-                </span>
-                <span className="shrink-0 text-xs text-board-muted">
+                <span className="min-w-0 flex-1 truncate text-body text-ink">{meta.name}</span>
+                <span className="mono shrink-0 text-micro text-ink-muted">
                   {formatRelativeTime(session.updatedAt)}
                 </span>
                 <Badge tone={session.status === "active" ? "pending" : "neutral"}>

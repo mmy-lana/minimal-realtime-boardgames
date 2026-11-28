@@ -1,0 +1,51 @@
+{
+  "$schema": "https://biomejs.dev/schemas/2.6.4/schema.json",
+  "vcs": {
+    "enabled": true,
+    "clientKind": "git",
+    "useIgnoreFile": true
+  },
+  "files": {
+    "includes": ["src/**", "tests/**", "next.config.ts", "vitest.config.ts", "postcss.config.mjs"]
+  },
+  "css": {
+    "parser": {
+      "tailwindDirectives": true
+    }
+  },
+  "formatter": {
+    "enabled": false
+  },
+  "linter": {
+    "enabled": true,
+    "rules": {
+      "recommended": true,
+      "a11y": {
+        // The six board views deliberately use the ARIA grid pattern on divs
+        // (role="grid"/"row"/"gridcell") rather than <table> markup; converting
+        // them is a DOM rewrite outside this lint migration's scope. Kept as
+        // warnings so the signal stays visible without failing the gate.
+        "useSemanticElements": "warn",
+        // Roving-tabindex focus management for the ARIA grid rows is tracked as
+        // follow-up a11y work; warning until that lands.
+        "useFocusableInteractive": "warn"
+      }
+    }
+  },
+  "overrides": [
+    {
+      // Test files intentionally define throwaway fixture components inside
+      // test bodies so they can close over per-test state (mount counters,
+      // throw switches). That is idiomatic Testing Library usage, not the
+      // hook-factory remount bug this rule targets in application code.
+      "includes": ["tests/**"],
+      "linter": {
+        "rules": {
+          "correctness": {
+            "noComponentHookFactories": "off"
+          }
+        }
+      }
+    }
+  ]
+}

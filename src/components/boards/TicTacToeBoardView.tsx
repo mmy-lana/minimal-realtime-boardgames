@@ -3,13 +3,12 @@
 /**
  * Section 3.2 — Tic-Tac-Toe.
  *
- * The grid is drawn by the gap, not by the cells. Each tile is a flat
- * `neutral-100` square and the 12px of `neutral-900` between them is the line —
- * which means a tile has no border at all and nothing about its own appearance
- * can change its size. The earlier checkerboard did the opposite: it alternated
- * two fills to imply the grid, and the two-tone pattern is the reason a
- * tic-tac-toe board has historically read as nine loose marks rather than as
- * one board.
+ * The grid is drawn by the gap, not by the cells. Each tile is a chalk-paper
+ * square and the ink between them is the line — which means a tile has no
+ * border of its own and nothing about its appearance can change its size. The
+ * earlier checkerboard did the opposite: it alternated two fills to imply the
+ * grid, and the two-tone pattern is the reason a tic-tac-toe board has
+ * historically read as nine loose marks rather than as one board.
  *
  * Marks are SVG in a 100x100 viewBox, taking 65% of their cell. Sizing them as
  * a ratio rather than in pixels means one number describes every viewport, and
@@ -22,13 +21,11 @@
  * is dashed because it marks a mark as *provisional*, and it pulses only when
  * the viewer has asked for motion.
  *
- * The colours are literal hexes on purpose. The marks used to be
- * `board-dark` and `board-light`, which is a token pair chosen to contrast with
- * a *page* background — and this board's cells are `neutral-100`, a light
- * neutral. The white mark was a white mark on a light cell, and it was simply
- * not there. `#111827` and `#DC2626` are both dark enough to clear 4.5:1
- * against `neutral-100` on their own, with no dependency on which token a
- * theme happens to resolve to.
+ * The two marks are the palette's own two inks: X is struck in the page ink,
+ * O in the one accent the product has (oxblood). Both are measured against the
+ * paper cell they sit on — 16.4:1 and 7.9:1 — so neither depends on a wash or a
+ * theme to stay legible, and the pair is distinguishable in greyscale as well as
+ * by hue.
  */
 
 import { useMemo } from "react";
@@ -48,7 +45,7 @@ import {
 } from "./boardViewTypes";
 
 /** Cell fill. One colour for all nine squares — the gap draws the grid. */
-const CELL = "bg-neutral-100";
+const CELL = "bg-paper";
 
 /**
  * Marks are 65% of their cell. A mark that is a larger share of the square
@@ -67,14 +64,13 @@ const STROKE = 12;
 const INSET = STROKE / 2;
 
 /**
- * The two mark colours, as arbitrary-value utilities rather than `board-dark` and
- * `board-light` tokens — see the note above on why this board refuses them. The
- * white mark is the same red as `vanishing`, which is why a doomed O does not
- * change colour and only a doomed X does; both glow.
+ * The two mark inks — see the note above on why the O is the accent. A mark
+ * that is about to be lifted takes `text-vanishing` instead of either of these,
+ * so the doomed mark is the one thing on the board that changes colour.
  */
 const MARK_COLOR_CLASS: Record<"black" | "white", string> = {
-  black: "text-[#111827]",
-  white: "text-[#DC2626]",
+  black: "text-ink",
+  white: "text-accent",
 };
 
 /**
@@ -87,7 +83,7 @@ const MARK_COLOR_CLASS: Record<"black" | "white", string> = {
  * the OS level and then finds waiting for them here.
  */
 const VANISHING_RING =
-  "pointer-events-none absolute inset-[6%] rounded-lg border-2 border-dashed border-vanishing/80 motion-safe:animate-pulse";
+  "pointer-events-none absolute inset-[6%] rounded-hair border border-dashed border-vanishing motion-safe:animate-pulse";
 
 /**
  * An X or an O, drawn in a 100x100 viewBox and scaled by its cell.
@@ -120,7 +116,13 @@ function Marker({
       )}
       style={{ width: `${MARKER_RATIO * 100}%`, aspectRatio: "1 / 1" }}
     >
-      <svg viewBox="0 0 100 100" className="size-full" focusable="false">
+      <svg
+        viewBox="0 0 100 100"
+        className="size-full"
+        focusable="false"
+        // Decorative mark; the cell button carries the accessible state.
+        aria-hidden="true"
+      >
         {color === "black" ? (
           <g stroke="currentColor" strokeWidth={STROKE} strokeLinecap="round">
             <line x1={INSET} y1={INSET} x2={100 - INSET} y2={100 - INSET} />
@@ -176,7 +178,7 @@ export function TicTacToeBoardView({
 
   return (
     <div
-      role="grid"
+      role="group"
       aria-label={label}
       aria-disabled={disabled || undefined}
       // A square board, and no wider than the others: tic-tac-toe is nine cells
@@ -186,7 +188,7 @@ export function TicTacToeBoardView({
       // other board had already been given a viewport term and this one had
       // not. The centre, where the game is decided, stays in one glance because
       // the board stops growing before it starts spreading out.
-      className="mx-auto grid w-full max-w-[min(92vw,560px)] grid-cols-3 gap-3 rounded-xl border-4 border-neutral-900 bg-neutral-900 p-3 shadow-xl"
+      className="mx-auto grid w-full max-w-[min(92vw,560px)] grid-cols-3 gap-[3px] border border-ink bg-ink p-[3px]"
       style={{ aspectRatio: "1 / 1" }}
     >
       {state.map((cell, index) => {
@@ -214,14 +216,14 @@ export function TicTacToeBoardView({
             // independent of `disabled`: the one thing a player is allowed to do
             // with a finished board is look at it.
             isWinning={isWinning}
-            winningWashClass="rounded-lg"
+            winningWashClass="rounded-hair"
             onClick={() => onSquareActivate(coord)}
             className={cn(
-              "h-full w-full rounded-lg",
+              "h-full w-full rounded-hair",
               CELL,
-              "hover:bg-white",
-              "disabled:hover:bg-neutral-100",
-              role === "selected" && "bg-neutral-300",
+              "hover:bg-fill",
+              "disabled:hover:bg-paper",
+              role === "selected" && "bg-accent-wash",
               lastMoveWash(role)
               // No `after:` marker here. BoardTile already paints the legal
               // target, and a view painting its own would put two competing

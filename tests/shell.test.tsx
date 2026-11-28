@@ -146,7 +146,7 @@ describe("PlayerScoreCard seat labelling", () => {
         mode="online_realtime"
       />
     );
-    expect(container.textContent).toContain("(you)");
+    expect(container.textContent).toContain("you");
   });
 });
 
@@ -828,7 +828,7 @@ describe("board sizing", () => {
 
     // Hoshi are the five points a go board has carried since the 1600s, and
     // they are how you find the centre and the quarters by eye.
-    const hoshi = container.querySelectorAll(".bg-\\[\\#4A3718\\]");
+    const hoshi = container.querySelectorAll(".bg-ink");
     expect(hoshi).toHaveLength(5);
 
     // Five dots is not the same as the five *right* dots. They are placed from
@@ -844,7 +844,7 @@ describe("board sizing", () => {
       [3, 11],
       [11, 11],
     ] as const) {
-      const dot = at(x, y).querySelector(".bg-\\[\\#4A3718\\]");
+      const dot = at(x, y).querySelector(".bg-ink");
       expect(dot, `no star point at ${x},${y}`).not.toBeNull();
     }
     // And nowhere else: the corners and the edges of a 15x15 board are plain.
@@ -856,7 +856,7 @@ describe("board sizing", () => {
       [7, 0],
       [0, 7],
     ] as const) {
-      expect(at(x, y).querySelector(".bg-\\[\\#4A3718\\]"), `a star point at ${x},${y}`).toBeNull();
+      expect(at(x, y).querySelector(".bg-ink"), `a star point at ${x},${y}`).toBeNull();
     }
     unmount();
   });
@@ -971,7 +971,7 @@ describe("board sizing", () => {
       />
     );
 
-    const board = container.querySelector('[role="grid"]') as HTMLElement;
+    const board = container.querySelector('[role="group"][aria-label]') as HTMLElement;
     expect(board.style.aspectRatio).toBe("1 / 1");
     // A viewport term, not a bare pixel cap: this board used to be the only one
     // whose width was a fixed 480px, which on a 360px phone means the outer
@@ -980,14 +980,15 @@ describe("board sizing", () => {
     // Centred inside the stage rather than pinned to the left of it.
     expect(board.className).toContain("mx-auto");
     // The grid lines are the gap showing the frame through. This is why no tile
-    // needs a border of its own.
-    expect(board.className).toContain("gap-3");
+    // needs a border of its own — the rule is 3px of ink, the weight a printed
+    // table uses between cells.
+    expect(board.className).toContain("gap-[3px]");
 
     const tiles = container.querySelectorAll("[data-board-surface]");
     expect(tiles).toHaveLength(9);
     // One fill for all nine. A checkerboard implies the grid by alternating
     // colours, which is what made this read as nine loose marks.
-    for (const tile of tiles) expect(tile.className).toContain("bg-neutral-100");
+    for (const tile of tiles) expect(tile.className).toContain("bg-paper");
     unmount();
   });
 
@@ -1022,10 +1023,11 @@ describe("board sizing", () => {
     // `closest`, because on an `<svg>` `className` is an `SVGAnimatedString`
     // rather than the string the `text-*` utility is on.
     const colors = strokes.map((stroke) => (stroke.closest("span") as HTMLElement).className);
-    // The bug: these were `board-dark`/`board-light` theme tokens chosen to
-    // contrast with the *page*, and the cells here are light. A white mark on a
-    // light cell is not there at all.
-    expect(colors.map((name) => name.trim())).toEqual(["block text-[#111827]", "block text-[#DC2626]"]);
+    // The bug this pins: the marks were once `board-dark`/`board-light` tokens
+    // chosen to contrast with the *page*, and the cells here are paper. A
+    // `board-light` mark on a paper cell is not there at all. The pair is now
+    // the page ink and the single accent — 16.4:1 and 7.9:1 on the cell.
+    expect(colors.map((name) => name.trim())).toEqual(["block text-ink", "block text-accent"]);
     for (const color of colors) {
       expect(color).not.toContain("text-board-light");
       expect(color).not.toContain("text-board-dark");
@@ -1145,7 +1147,7 @@ describe("board sizing", () => {
       />
     );
 
-    const board = container.querySelector('[role="grid"]') as HTMLElement;
+    const board = container.querySelector('[role="group"][aria-label]') as HTMLElement;
     expect(board.style.aspectRatio).toBe("1 / 1");
     expect(board.className).toContain("max-w-[min(92vw,560px)]");
 
@@ -1380,12 +1382,25 @@ describe("board sizing", () => {
       />
     );
 
-    const grid = container.querySelector('[role="grid"]') as HTMLElement;
+    const grid = container.querySelector('[role="group"][aria-label]') as HTMLElement;
     // 10 wide by 7 tall: seven cells plus the six half-cell offsets the last
     // row accumulates.
     expect(grid.style.aspectRatio).toBe("10 / 7");
-    expect(grid.getAttribute("aria-rowcount")).toBe("7");
-    expect(grid.getAttribute("aria-colcount")).toBe("7");
+    // The grid announces itself as a labelled group, not an ARIA grid: there
+    // are no `row`/`gridcell` nodes under it, so a `role="grid"` (and the
+    // `aria-rowcount` that went with it) would be a claim the DOM cannot back.
+    // The 7x7 shape is carried by the tiles themselves, each naming its own
+    // coordinate — this asserts that, not the attribute that used to stand in
+    // for it.
+    expect(grid.getAttribute("role")).toBe("group");
+    expect(grid.hasAttribute("aria-rowcount")).toBe(false);
+    const tiles = [...grid.querySelectorAll("button[aria-label]")];
+    expect(tiles).toHaveLength(49);
+    // Every tile names its own coordinate, which is what carries the shape now
+    // that the grid is a group: A7 through G1 on a 7x7 rhombus.
+    for (const tile of tiles) {
+      expect(tile.getAttribute("aria-label")).toMatch(/^[A-G][1-7], /);
+    }
 
     const rows = [...container.querySelectorAll('[style*="repeat(7, minmax(0, 1fr))"]')] as HTMLElement[];
     expect(rows).toHaveLength(7);
@@ -1458,8 +1473,8 @@ describe("board sizing", () => {
 
     // And the consequence a player would actually see: three stones in three
     // different rows are three different vertical positions, not one line.
-    const stones = [...container.querySelectorAll("span[class*='size-[74%]']")].filter(
-      (stone) => (stone.getAttribute("class") ?? "").includes("bg-neutral-900")
+    const stones = [...container.querySelectorAll("span[class*='size-[74%]']")].filter((stone) =>
+      (stone.getAttribute("class") ?? "").split(" ").includes("bg-ink")
     );
     expect(stones.length).toBe(3);
     const stoneTops = new Set(stones.map((stone) => (stone.parentElement as HTMLElement).parentElement!.style.top));
@@ -1510,7 +1525,7 @@ describe("board sizing", () => {
       const rail = node.querySelector("[data-edge-rail]") as HTMLElement;
       expect(rail, `${edge} lost its rail`).not.toBeNull();
       expect(rail.getAttribute("aria-hidden")).toBe("true");
-      expect(rail.className).toContain(edge.startsWith("black") ? "bg-neutral-900" : "bg-neutral-50");
+      expect(rail.className).toContain(edge.startsWith("black") ? "bg-ink" : "bg-paper");
       // The rail spans the edge it labels: the full width of the board above and
       // below, the full height of it at either side.
       if (edge.endsWith("top") || edge.endsWith("bottom")) {
@@ -1574,9 +1589,9 @@ describe("board sizing", () => {
     expect(tile.className).toContain("group");
     const ghost = tile.querySelector('[aria-hidden="true"]') as HTMLElement;
     expect(ghost.className).toContain("pointer-events-none");
-    expect(ghost.className).toContain("group-hover:bg-neutral-500/30");
+    expect(ghost.className).toContain("group-hover:bg-ink/25");
     // Invisible until hovered, so an untouched board shows 49 empty cells.
-    expect(ghost.className).toContain("bg-neutral-500/0");
+    expect(ghost.className).toContain("bg-ink/0");
     // The ghost is the size of a real stone, or the preview misleads about
     // the size of the thing being placed.
     expect(ghost.className).toContain("size-[74%]");
@@ -1639,20 +1654,27 @@ describe("board sizing", () => {
       />
     );
 
-    // Selected by the stone's own size class, not by its colour: the two Black
-    // goal rails share `bg-neutral-900` and come first in the DOM, so a colour
-    // match would find a rail and quietly assert that a rail has a gloss.
-    const jet = container.querySelector('span.bg-neutral-900[class*="size-"]') as HTMLElement;
+    // Selected by the stone's own size class as well as its fill, not by the
+    // fill alone: the two Black goal rails are the same ink and come first in
+    // the DOM, so a colour-only match would find a rail and quietly assert that
+    // a rail is a stone.
+    const hasClass = (node: Element, name: string): boolean =>
+      (node.getAttribute("class") ?? "").split(" ").includes(name);
+    const stones = [...container.querySelectorAll("span")].filter((node) =>
+      hasClass(node, "size-[74%]")
+    );
+    const jet = stones.find((node) => hasClass(node, "bg-ink")) as HTMLElement;
     expect(jet).not.toBeNull();
-    // The gloss, which is what stops a black disc reading as a hole. Matched on
-    // the attribute rather than a selector: a `/` in a Tailwind opacity is
-    // unambiguous in a class attribute and awkward in a selector, and what is
-    // under test is that the gloss exists.
-    expect(
-      [...jet.children].some((c) => (c.getAttribute("class") ?? "").includes("bg-white/40"))
-    ).toBe(true);
+    // The rim, which is what stops an ink disc reading as a hole in a paper
+    // cell. It is a border rather than a highlight: a disc this flat needs a
+    // boundary, not a sphere's worth of shading.
+    expect(jet.className).toContain("border");
+    expect(jet.className).toContain("border-ink");
+    // And no gloss. The stone used to carry a white specular dot; a printed
+    // board keeps its discs flat, so the mark is gone and must stay gone.
+    expect(jet.children).toHaveLength(0);
     // The pearl's rim.
-    const pearl = container.querySelector('span.bg-neutral-50[class*="size-"]') as HTMLElement;
+    const pearl = stones.find((node) => hasClass(node, "bg-paper")) as HTMLElement;
     expect(pearl).not.toBeNull();
     expect(pearl.className).toContain("border");
     // Both stones are drawn the same size, so the board does not read as
@@ -1687,7 +1709,7 @@ describe("board sizing", () => {
     expect(playfield.style.gridTemplateColumns).toBe("repeat(7, minmax(0, 1fr))");
     // 42 sockets, and no gap: a gap would make the cells non-square and the
     // disc inside them oval. Separation comes from per-cell padding.
-    expect(container.querySelectorAll(".bg-slate-950")).toHaveLength(42);
+    expect(container.querySelectorAll("[data-c4-socket]")).toHaveLength(42);
     expect(playfield.className).not.toContain("gap-");
     // The invariant that was violated: the box carrying the ratio must carry no
     // chrome of its own. Padding here would shrink the content box off 7:6 and
@@ -1722,7 +1744,7 @@ describe("board sizing", () => {
     const ghosts = container.querySelectorAll(".animate-pulse");
     expect(ghosts).toHaveLength(1);
     // Translucent, so it reads as "not placed yet" rather than as a disc.
-    expect(ghosts[0].className).toMatch(/bg-white\/20/);
+    expect(ghosts[0].className).toMatch(/bg-ink\/20/);
 
     fireEvent.mouseLeave(column);
     expect(container.querySelectorAll(".animate-pulse")).toHaveLength(0);
@@ -1770,9 +1792,7 @@ describe("board sizing", () => {
     const playfield = container.querySelector("[data-c4-playfield]") as HTMLElement;
     const columns = [...playfield.children] as HTMLElement[];
     expect(columns).toHaveLength(7);
-    const socketsOf = (index: number) => [
-      ...columns[index]!.querySelectorAll(".bg-slate-950"),
-    ];
+    const socketsOf = (index: number) => [...columns[index]!.querySelectorAll("[data-c4-socket]")];
     const ghostIn = (index: number) =>
       socketsOf(index).findIndex((socket) => socket.querySelector(".animate-pulse"));
 
@@ -1786,14 +1806,14 @@ describe("board sizing", () => {
     // one column drew up to six previews at once.
     for (const index of [0, 1, 2, 4, 5, 6]) expect(ghostIn(index), `column ${index}`).toBe(-1);
 
-    // Legible on the socket it sits in. The socket is near-black, so a preview
-    // that is only a faint outline reads as a printing artefact; a light fill
-    // and a light rim make it unmistakable, and it is inert for the same reason
-    // every other decoration on this board is.
+    // Legible on the socket it sits in. The socket is paper, so a preview that
+    // is only a faint outline reads as a printing artefact; an ink fill and an
+    // ink rim make it unmistakable, and it is inert for the same reason every
+    // other decoration on this board is.
     const ghost = ghosts[0] as HTMLElement;
     expect(ghost.getAttribute("aria-hidden")).toBe("true");
-    expect(ghost.className).toMatch(/bg-white\//);
-    expect(ghost.className).toMatch(/border-white\//);
+    expect(ghost.className).toMatch(/bg-ink\//);
+    expect(ghost.className).toMatch(/border-ink\//);
     expect(ghost.className).toContain("rounded-full");
 
     // Keyboard aiming gets the same preview as the pointer: the column is one

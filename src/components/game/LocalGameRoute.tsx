@@ -107,22 +107,26 @@ export function LocalGameRoute({
 
   if (resolution.state === "resolving") {
     return (
-      <div
+      <main
         role="status"
         aria-live="polite"
-        className="flex min-h-dvh items-center justify-center bg-board-light text-sm text-board-muted"
+        className="shell items-center justify-center gap-2 p-6 text-center"
       >
-        Loading your match…
-      </div>
+        <p className="label">Local table</p>
+        <p className="text-body text-ink">Loading your match…</p>
+      </main>
     );
   }
 
   if (resolution.state === "failed") {
     return (
-      <div className="flex min-h-dvh flex-col items-center justify-center gap-3 bg-board-light p-6 text-center text-board-dark">
-        <h1 className="text-lg font-semibold">This match could not be opened</h1>
-        <p className="max-w-sm text-sm text-board-muted">{resolution.message}</p>
-      </div>
+      <main className="shell items-center justify-center gap-3 p-6 text-center">
+        <p className="label">Local table</p>
+        <h1 className="max-w-md text-title font-semibold tracking-tight text-ink">
+          This match could not be opened
+        </h1>
+        <p className="max-w-sm text-body text-ink-muted">{resolution.message}</p>
+      </main>
     );
   }
 

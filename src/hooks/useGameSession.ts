@@ -220,6 +220,7 @@ export function useGameSession(
 
   // A new session means a new game: any pending selection belongs to the old
   // one and would point at an unrelated square.
+  // biome-ignore lint/correctness/useExhaustiveDependencies: session?.id is the intentional re-run trigger (session identity changed); the effect deliberately touches no value
   useEffect(() => {
     setSelected(null);
   }, [session?.id]);

@@ -9,15 +9,9 @@
  * enough that the two cards read as a set.
  */
 
-import {
-  GameKind,
-  MatchStatus,
-  PlayerColor,
-  SessionMode,
-  winnerFromStatus,
-} from "@/engine/types";
-import { cn } from "@/lib/utils";
 import { Badge } from "@/components/primitives/Badge";
+import type { GameKind, MatchStatus, PlayerColor, SessionMode } from "@/engine/types";
+import { winnerFromStatus } from "@/engine/types";
 
 export interface PlayerScoreCardProps {
   readonly color: PlayerColor;
@@ -32,6 +26,13 @@ export interface PlayerScoreCardProps {
   readonly detail?: string;
   /** `false` when the seat is still open, e.g. a room nobody has joined. */
   readonly isSeated: boolean;
+  /**
+   * Kept in the props even though the card no longer branches on it: the card
+   * is rendered from a game-agnostic list, and passing the kind lets a caller
+   * ask "which game is this seat in" without the card re-deriving it. The
+   * unused-parameter warning that made this awkward was about the *parameter*,
+   * so the field stays and the destructuring goes.
+   */
   readonly gameKind: GameKind;
   readonly mode: SessionMode;
 }
@@ -63,7 +64,6 @@ export function PlayerScoreCard({
   pieceCounts,
   detail,
   isSeated,
-  gameKind,
   mode,
 }: PlayerScoreCardProps): React.ReactElement {
   const winner = winnerFromStatus(status);
@@ -94,42 +94,34 @@ export function PlayerScoreCard({
       data-seat={color}
       data-to-move={isToMove ? "true" : undefined}
       data-local={isLocalSeat ? "true" : undefined}
-      className={cn(
-        "flex items-center gap-3 rounded-lg border px-3 py-2 transition-colors duration-150",
-        isToMove
-          ? "border-board-dark bg-board-subtle"
-          : "border-hairline bg-board-light",
-        isWinner && "border-success/60 bg-success/10"
-      )}
+      data-winner={isWinner ? "true" : undefined}
+      className="seat"
     >
-      {/* The seat marker repeats the board's own colour language. A ring, not
-          a fill, keeps it legible on both the light and the dark card. */}
+      {/* The seat marker is a printed disc: the black seat is ink on paper, the
+          white seat is paper with an ink ring. It carries the letter rather than
+          a dot so the two seats stay distinguishable in greyscale and to a
+          player who cannot see the board's fill colours at all. */}
       <span
         aria-hidden="true"
-        className={cn(
-          "grid size-8 shrink-0 place-items-center rounded-full border-2 transition-transform duration-150",
-          color === "black" ? "border-board-dark bg-board-dark" : "border-board-light bg-board-light",
-          isToMove && "scale-110 ring-2 ring-board-muted ring-offset-2 ring-offset-board-light"
-        )}
+        data-color={color}
+        data-to-move={isToMove ? "true" : undefined}
+        className="seat-piece"
       >
-        <span
-          className={cn(
-            "block size-2.5 rounded-full",
-            color === "black" ? "bg-board-light" : "bg-board-dark"
-          )}
-        />
+        {color === "black" ? "B" : "W"}
       </span>
 
       <div className="min-w-0 flex-1">
-        <p className="truncate text-sm font-semibold text-board-dark">
+        <p className="truncate text-body font-semibold text-ink">
           {seatLabel(color, mode)}
           {/* "(you)" is only true of an online match. In a hot-seat game both
               players are "you", so the tag there would be a lie. */}
           {mode === "online_realtime" && isLocalSeat ? (
-            <span className="ml-1.5 text-xs font-normal text-board-muted">(you)</span>
+            <span className="ml-1.5 font-mono text-micro font-normal uppercase tracking-[0.1em] text-ink-muted">
+              you
+            </span>
           ) : null}
         </p>
-        <p className="truncate text-xs text-board-muted">
+        <p className="truncate text-meta text-ink-muted">
           {mode === "offline_local" && status === "active"
             ? turnLine
             : !isSeated
@@ -141,9 +133,12 @@ export function PlayerScoreCard({
       </div>
 
       <div className="flex shrink-0 items-center gap-2">
+        {/* The score, in the mono face at figure size. It is the one number on
+            the sheet big enough to read from across the table. */}
         {pieceCounts ? (
           <span
-            className="text-sm font-medium tabular-nums text-board-dark"
+            className="num text-title font-medium leading-none text-ink"
+            role="img"
             aria-label={`${pieceCounts[color]} pieces`}
           >
             {pieceCounts[color]}

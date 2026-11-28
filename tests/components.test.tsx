@@ -556,15 +556,21 @@ describe("GameOverDialog", () => {
     while (node && !node.querySelector("h2")) node = node.parentElement;
     expect(node?.querySelector("h2")).not.toBeNull();
     expect(badge.closest("p")).toBeNull();
-    // White is the pearl disc, black the jet one — the same treatment the
-    // board uses, so a result screen and a mid-game board read alike.
-    expect(badge.querySelector(".bg-white")).not.toBeNull();
+    // The paper disc with its ink ring, and the ink disc — the same printed
+    // pair every board uses, so a result screen and a mid-game board read
+    // alike. Neither is a sphere, so neither may be drawn with a gradient.
+    const whitePiece = badge.querySelector('[data-color="white"]');
+    expect(whitePiece).not.toBeNull();
+    expect(whitePiece!.className).toContain("bg-paper");
+    expect(badge.querySelector("[class*='radial-gradient']")).toBeNull();
     unmount();
 
     renderResult({ kind: "win", winner: "black" }, "online_realtime", "black");
     const black = document.querySelector('[data-winner-badge="black"]') as HTMLElement;
-    expect(black.querySelector('[class*="radial-gradient"]')).not.toBeNull();
-    expect(black.querySelector(".bg-white")).toBeNull();
+    const blackPiece = black.querySelector('[data-color="black"]');
+    expect(blackPiece).not.toBeNull();
+    expect(blackPiece!.className).toContain("bg-ink");
+    expect(black.querySelector("[class*='radial-gradient']")).toBeNull();
   });
 
   it("keeps the badge out of the dialog's accessible name", () => {
@@ -828,7 +834,7 @@ describe("BoardTile target markers", () => {
     for (const cell of cells) {
       const classes = (cell as HTMLElement).className.split(/\s+/);
       expect(classes, "every Hex cell needs a border").toContain("border");
-      expect(classes, "every Hex cell needs a background").toContain("bg-neutral-100/80");
+      expect(classes, "every Hex cell needs a background").toContain("bg-fill/70");
       expect(classes, "every Hex cell is a disc").toContain("rounded-full");
     }
     unmount();

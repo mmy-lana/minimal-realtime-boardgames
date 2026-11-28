@@ -83,6 +83,7 @@ vi.mock("@/lib/supabase", () => {
             ? { data: { id: "room-1", ...roomRow }, error: null }
             : { data: null, error: { code: "PGRST116", message: "no rows" } }
         ),
+      // biome-ignore lint/suspicious/noThenProperty: deliberate thenable mock mirroring PostgREST's query builder
       then: (resolve: (value: unknown) => unknown) => {
         queries.push({ table, filters: { ...filters }, order });
         const rows = moveRows.filter((row) => matches(row, filters));

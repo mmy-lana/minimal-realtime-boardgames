@@ -1,58 +1,128 @@
 /* =============================================================================
-   Minimal Realtime Board Games — design foundation
+   Minimal Realtime Board Games — the club scorecard design system
    -----------------------------------------------------------------------------
-   Tailwind v4: tokens are declared with the `@theme` directive so they compile
-   into real CSS custom properties and ordinary utilities (`bg-board-dark`,
-   `text-board-muted`, `border-board-border`, ...). There is deliberately no
-   v3-style `tailwind.config.js`; Tailwind v4 needs no configuration file to
-   generate utilities for these tokens.
+   One idea holds the whole interface together: this is a printed scorecard from
+   a games club, laid on a chalk-grey table. Chalk paper, near-black ink, hairline
+   rules, monospaced numerals and a single oxblood accent for the marks that
+   matter. No gradients, no shadows, no stock palette, two radii: 0 and 2px.
+
+   The palette below is the only source of colour in the product. Every token is
+   declared once in `@theme` so Tailwind v4 generates real utilities for it, and
+   the legacy names the components already use (`board-*`, `status-*`) are
+   aliases onto these tokens rather than a second palette — one colour, several
+   names, no drift. Contrast for every pair is measured by
+   `scripts/contrast.mjs` and reported in the README.
    ============================================================================= */
 
 @import "tailwindcss";
 
 @source "../../src";
 
+/* Self-hosted variable fonts: two families, no network at runtime, no font
+   loading shift. Chivo carries the interface; Martian Mono carries anything
+   that is a number, a code or a label. */
+@font-face {
+  font-family: "Chivo";
+  font-style: normal;
+  font-weight: 100 900;
+  font-display: swap;
+  src: url("/fonts/chivo-latin.woff2") format("woff2");
+}
+
+@font-face {
+  font-family: "Martian Mono";
+  font-style: normal;
+  font-weight: 100 800;
+  font-display: swap;
+  src: url("/fonts/martian-mono-latin.woff2") format("woff2");
+}
+
 @theme {
-  /* Board palette (Section 2.3) */
-  --color-board-dark: #1a1a1a;
-  --color-board-light: #ffffff;
-  --color-board-border: #e5e5e5;
-  --color-board-muted: #737373;
-  --color-board-faint: #fafafa;
-  --color-board-subtle: #f5f5f5;
+  /* ── the palette ─────────────────────────────────────────────────────────── */
+  /* Surface: chalk table, chalk paper. */
+  --color-canvas: #e5e0d3;
+  --color-paper: #f6f3ea;
+  --color-fill: #ebe6d8;
 
-  /* Semantic status colours, used only as small accents on a monochrome UI. */
-  --color-status-live: #15803d;
-  --color-status-pending: #b45309;
-  --color-status-error: #b91c1c;
-  --color-status-idle: #737373;
+  /* Ink: three levels, all measured. */
+  --color-ink: #17150f;
+  --color-ink-soft: #38332a;
+  --color-ink-muted: #5c5647;
 
-  /* Short aliases for the three status accents above. Same values, and they
-     stay the same: the long names read as a category, the short ones read as a
-     utility, and a component that wants "this went wrong" should not have to
-     remember which half of the two-word name carries the meaning. */
-  --color-success: #15803d;
-  --color-warning: #b45309;
-  --color-error: #b91c1c;
+  /* Rules: two weights, and they are not interchangeable. `rule` is the light
+     hairline used *inside* a surface — the line between two rows of a table,
+     which is a printed convention and carries no meaning on its own. `rule` at
+     1.6:1 on paper, and it is only ever used that way.
+     `rule-strong` is the boundary of a surface: a card edge, a plate edge, the
+     outline of a control. Measured 3.03:1 on the canvas, 3.60:1 on paper and
+     3.21:1 on a filled strip — a boundary a user needs in order to see that two
+     things are separate has to be perceivable without being told to look. */
+  --color-rule: #cbc5b3;
+  --color-rule-strong: #857f6d;
 
-  /* The winning line. Deliberately *not* `status-live`: a live match is not a
-     won one, and a green that means both says neither. `win-wash` is the same
-     hue at a fifth of the strength, for a fill that sits *under* a stone
-     rather than a ring that sits around it. */
-  --color-win: #10b981;
-  --color-win-wash: #d1fae5;
-  /* The mark a player is about to lose off the board. Read by the `breathe`
-     keyframes below and by the board view that draws the mark, so the glow and
-     the mark it surrounds cannot drift apart. */
-  --color-vanishing: #dc2626;
+  /* Accent: oxblood. Selection, the club rule, the live score. */
+  --color-accent: #7b2a32;
+  --color-accent-strong: #591d24;
+  --color-accent-wash: #f0dfdb;
 
-  /* Typography */
-  --font-sans:
-    -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue",
-    Arial, "Noto Sans", sans-serif;
-  --font-mono:
-    ui-monospace, SFMono-Regular, "SF Mono", Menlo, Consolas,
+  /* State. Three inks, each with the wash it sits on. */
+  --color-live: #1e5b45;
+  --color-live-wash: #d9e8df;
+  --color-pending: #6d500f;
+  --color-pending-wash: #f1e6c9;
+  --color-alert: #8b2a1f;
+  --color-alert-wash: #f4ded8;
+
+  /* ── legacy aliases ─────────────────────────────────────────────────────── */
+  /* The board suite was written against these six names. They are the same
+     palette under the names the components use, so a board does not have to
+     know that "board-light" means "paper". */
+  --color-board-dark: var(--color-ink);
+  --color-board-light: var(--color-paper);
+  --color-board-border: var(--color-rule);
+  --color-board-muted: var(--color-ink-muted);
+  --color-board-faint: var(--color-paper);
+  --color-board-subtle: var(--color-fill);
+
+  --color-status-live: var(--color-live);
+  --color-status-pending: var(--color-pending);
+  --color-status-error: var(--color-alert);
+  --color-status-idle: var(--color-ink-muted);
+
+  --color-success: var(--color-live);
+  --color-warning: var(--color-pending);
+  --color-error: var(--color-alert);
+
+  /* The winning line is the "live" green at full strength: a won match is not a
+     pending one, and a wash that matches the ink it sits under says "decided"
+     without introducing a fourth hue. `vanishing` is the alert red, because the
+     mark being announced is the one about to be lost. */
+  --color-win: var(--color-live);
+  --color-win-wash: var(--color-live-wash);
+  --color-vanishing: var(--color-alert);
+
+  /* ── type ────────────────────────────────────────────────────────────────── */
+  --font-sans: "Chivo", ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto,
+    "Helvetica Neue", Arial, sans-serif;
+  --font-mono: "Martian Mono", ui-monospace, SFMono-Regular, "SF Mono", Menlo, Consolas,
     "Liberation Mono", monospace;
+
+  /* One scale. Every size in the product is one of these six steps. */
+  --text-micro: 0.6875rem; /* 11 — labels, badges, table headers */
+  --text-micro--line-height: 1.2;
+  --text-meta: 0.8125rem; /* 13 — secondary copy */
+  --text-meta--line-height: 1.45;
+  --text-body: 0.9375rem; /* 15 — body */
+  --text-body--line-height: 1.55;
+  --text-lead: 1.0625rem; /* 17 — lede, seat names */
+  --text-lead--line-height: 1.35;
+  --text-title: 1.375rem; /* 22 — section titles */
+  --text-title--line-height: 1.2;
+  --text-figure: 1.75rem; /* 28 — scores, the one big number */
+  --text-figure--line-height: 1.05;
+
+  /* Two radii, and they are 0 and a hairline. */
+  --radius-hair: 2px;
 
   /* Hairline rhythm */
   --spacing-hairline: 1px;
@@ -68,13 +138,13 @@
  *
  * Three properties move together on purpose. Opacity alone reads as a flicker
  * and a lone `scale` reads as a zoom; a mark that is dimming *and* shrinking
- * *and* glowing is unmistakably fading, which is what the rule is about. The
- * `50%` frame is the dim one, so the mark spends most of the cycle looking like
- * a mark — a viewer's eye finds it immediately instead of hunting for a
- * half-visible shape.
+ * *and* holding a ring is unmistakably fading, which is what the rule is about.
+ * The `50%` frame is the dim one, so the mark spends most of the cycle looking
+ * like a mark.
  *
- * The glow is red because the thing being announced is a loss. It comes from the
- * token the view uses to draw the mark, so the two cannot disagree.
+ * The ring is the alert ink because the thing being announced is a loss, and it
+ * comes from the same token the view uses to draw the ring's colour, so the two
+ * cannot disagree. (A ring, not a glow: this design system has no shadows.)
  *
  * One second per cycle: long enough to read as a rhythm rather than a flicker,
  * short enough that a player watching a nine-cell board is not waiting on it.
@@ -84,12 +154,12 @@
   100% {
     opacity: 1;
     transform: scale(1);
-    filter: drop-shadow(0 0 2px var(--color-vanishing));
+    box-shadow: 0 0 0 1.5px var(--color-vanishing);
   }
   50% {
-    opacity: 0.35;
-    transform: scale(0.92);
-    filter: drop-shadow(0 0 8px var(--color-vanishing));
+    opacity: 0.45;
+    transform: scale(0.94);
+    box-shadow: 0 0 0 3px var(--color-vanishing);
   }
 }
 
@@ -109,15 +179,29 @@
   }
   to {
     opacity: 1;
-    transform: translateY(0);
   }
 }
 
 @layer base {
   :root {
     color-scheme: light;
-    --background: #ffffff;
-    --foreground: #171717;
+    --background: var(--color-canvas);
+    --foreground: var(--color-ink);
+    /* The one measure the whole product is laid out against. */
+    --measure: 76rem;
+    --gutter: 1rem;
+  }
+
+  @media (min-width: 768px) {
+    :root {
+      --gutter: 1.75rem;
+    }
+  }
+
+  @media (min-width: 1280px) {
+    :root {
+      --gutter: 2.5rem;
+    }
   }
 
   html {
@@ -132,16 +216,31 @@
     color: var(--foreground);
     background: var(--background);
     font-family: var(--font-sans);
+    font-size: var(--text-body);
+    line-height: var(--text-body--line-height);
+    font-feature-settings: "ss01" 1;
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
   }
 
-  /* Every interactive element gets the same visible focus ring, including for
-     keyboard users on elements that would otherwise clip their outline. */
+  ::selection {
+    background: var(--color-accent);
+    color: var(--color-paper);
+  }
+
+  /* Every interactive element gets the same visible focus ring. One ring, two
+     pixels, the accent ink — never a second ring on top of a custom one. */
   :focus-visible {
-    outline: 2px solid var(--color-board-dark);
+    outline: 2px solid var(--color-accent);
     outline-offset: 2px;
-    border-radius: 1px;
+    border-radius: var(--radius-hair);
+  }
+
+  /* Pointer targets: WCAG 2.5.8 asks for 24x24; nothing here goes below it. */
+  button:not(:disabled),
+  [role="button"]:not([aria-disabled="true"]) {
+    min-height: 24px;
+    min-width: 24px;
   }
 
   /* Board surfaces must never trigger a mobile long-press callout, text
@@ -166,6 +265,546 @@
   }
 }
 
+@layer components {
+  /* ── layout ──────────────────────────────────────────────────────────────── */
+  .measure {
+    width: 100%;
+    max-width: var(--measure);
+    margin-inline: auto;
+    padding-inline: var(--gutter);
+  }
+
+  .shell {
+    min-height: 100dvh;
+    display: flex;
+    flex-direction: column;
+    background-color: var(--color-canvas);
+    color: var(--color-ink);
+  }
+
+  /* ── masthead ────────────────────────────────────────────────────────────── */
+  /* A club header: a printed oxblood rule across the top of the sheet, the house
+     name in ink, the state of the table on the right. 3px is the one heavy rule
+     in the product — everything else is a hairline. */
+  .masthead {
+    border-top: 3px solid var(--color-accent);
+    border-bottom: 1px solid var(--color-rule);
+    background-color: var(--color-paper);
+  }
+
+  .brand-mark {
+    display: grid;
+    place-items: center;
+    flex: none;
+    width: 2rem;
+    height: 2rem;
+    border: 1px solid var(--color-ink);
+    border-radius: var(--radius-hair);
+    background-color: var(--color-ink);
+    color: var(--color-paper);
+    font-family: var(--font-mono);
+    font-size: var(--text-micro);
+    font-weight: 700;
+    letter-spacing: 0.02em;
+  }
+
+  .brand-word {
+    display: block;
+    font-size: var(--text-lead);
+    font-weight: 700;
+    letter-spacing: -0.01em;
+    line-height: 1.15;
+    color: var(--color-ink);
+  }
+
+  .brand-note {
+    display: block;
+    font-family: var(--font-mono);
+    font-size: var(--text-micro);
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: var(--color-ink-muted);
+  }
+
+  /* ── type helpers ────────────────────────────────────────────────────────── */
+  .label {
+    font-family: var(--font-mono);
+    font-size: var(--text-micro);
+    font-weight: 500;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: var(--color-ink-muted);
+  }
+
+  .label-ink {
+    color: var(--color-ink);
+  }
+
+  .mono {
+    font-family: var(--font-mono);
+    font-variant-numeric: tabular-nums;
+  }
+
+  .num {
+    font-family: var(--font-mono);
+    font-variant-numeric: tabular-nums;
+    letter-spacing: -0.02em;
+  }
+
+  .lede {
+    font-size: var(--text-lead);
+    line-height: 1.5;
+    color: var(--color-ink-soft);
+  }
+
+  .fine {
+    font-size: var(--text-meta);
+    line-height: 1.5;
+    color: var(--color-ink-muted);
+  }
+
+  /* Section headings on the scorecard: a mono caps label with a rule behind it.
+     The rule is a border, not a shadow, and it is the same in every section. */
+  .section-head {
+    display: flex;
+    align-items: baseline;
+    gap: 0.75rem;
+    padding-bottom: 0.5rem;
+    border-bottom: 1px solid var(--color-rule);
+  }
+
+  .section-head-rule {
+    flex: 1;
+    height: 1px;
+    background-color: var(--color-rule);
+  }
+
+  /* ── sheet / card ────────────────────────────────────────────────────────── */
+  .card {
+    background-color: var(--color-paper);
+    border: 1px solid var(--color-rule-strong);
+    border-radius: var(--radius-hair);
+  }
+
+  .card-pad {
+    padding: 1rem;
+  }
+
+  @media (min-width: 768px) {
+    .card-pad {
+      padding: 1.25rem;
+    }
+  }
+
+  .card-head {
+    display: flex;
+    align-items: baseline;
+    gap: 0.75rem;
+    padding-bottom: 0.625rem;
+    border-bottom: 1px solid var(--color-rule);
+  }
+
+  .card-index {
+    font-family: var(--font-mono);
+    font-size: var(--text-micro);
+    font-weight: 600;
+    letter-spacing: 0.08em;
+    color: var(--color-accent);
+    font-variant-numeric: tabular-nums;
+  }
+
+  .card-title {
+    font-size: var(--text-body);
+    font-weight: 600;
+    letter-spacing: -0.005em;
+    color: var(--color-ink);
+  }
+
+  .card-meta {
+    margin-left: auto;
+    font-family: var(--font-mono);
+    font-size: var(--text-micro);
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--color-ink-muted);
+    font-variant-numeric: tabular-nums;
+  }
+
+  /* ── buttons ─────────────────────────────────────────────────────────────── */
+  .btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.5rem;
+    height: 2.25rem;
+    padding-inline: 0.875rem;
+    border-radius: var(--radius-hair);
+    border: 1px solid transparent;
+    font-family: var(--font-sans);
+    font-size: var(--text-meta);
+    font-weight: 600;
+    letter-spacing: 0.02em;
+    line-height: 1;
+    cursor: pointer;
+    transition:
+      background-color 120ms ease-out,
+      color 120ms ease-out,
+      border-color 120ms ease-out;
+  }
+
+  .btn:disabled {
+    cursor: not-allowed;
+    opacity: 0.55;
+  }
+
+  .btn--sm {
+    height: 1.875rem;
+    padding-inline: 0.625rem;
+    font-size: var(--text-micro);
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+  }
+
+  .btn--lg {
+    height: 2.75rem;
+    padding-inline: 1.25rem;
+    font-size: var(--text-body);
+  }
+
+  .btn--primary {
+    background-color: var(--color-ink);
+    border-color: var(--color-ink);
+    color: var(--color-paper);
+  }
+
+  .btn--primary:hover:not(:disabled) {
+    background-color: var(--color-accent);
+    border-color: var(--color-accent);
+  }
+
+  .btn--secondary {
+    background-color: var(--color-paper);
+    border-color: var(--color-rule-strong);
+    color: var(--color-ink);
+  }
+
+  .btn--secondary:hover:not(:disabled) {
+    background-color: var(--color-fill);
+    border-color: var(--color-ink);
+  }
+
+  .btn--quiet {
+    background-color: transparent;
+    border-color: transparent;
+    color: var(--color-ink-soft);
+  }
+
+  .btn--quiet:hover:not(:disabled) {
+    background-color: var(--color-fill);
+    color: var(--color-ink);
+  }
+
+  .btn--danger {
+    background-color: var(--color-paper);
+    border-color: var(--color-alert);
+    color: var(--color-alert);
+  }
+
+  .btn--danger:hover:not(:disabled) {
+    background-color: var(--color-alert);
+    color: var(--color-paper);
+  }
+
+  /* The one button whose colour is a result rather than an action: "play again"
+     after a win is struck in the winning green. It comes last so it can
+     override `btn--primary` on the same element. */
+  .btn--win {
+    background-color: var(--color-live);
+    border-color: var(--color-live);
+    color: var(--color-paper);
+  }
+
+  .btn--win:hover:not(:disabled) {
+    background-color: var(--color-ink);
+    border-color: var(--color-ink);
+  }
+
+  /* ── badges ──────────────────────────────────────────────────────────────── */
+  .badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.375rem;
+    padding: 0.1875rem 0.375rem;
+    border: 1px solid var(--color-rule-strong);
+    border-radius: var(--radius-hair);
+    background-color: var(--color-paper);
+    font-family: var(--font-mono);
+    font-size: var(--text-micro);
+    font-weight: 500;
+    letter-spacing: 0.1em;
+    line-height: 1;
+    text-transform: uppercase;
+    white-space: nowrap;
+    color: var(--color-ink-soft);
+  }
+
+  .badge--live {
+    background-color: var(--color-ink);
+    border-color: var(--color-ink);
+    color: var(--color-paper);
+  }
+
+  .badge--pending {
+    background-color: var(--color-pending-wash);
+    border-color: var(--color-pending);
+    color: var(--color-pending);
+  }
+
+  .badge--error {
+    background-color: var(--color-alert-wash);
+    border-color: var(--color-alert);
+    color: var(--color-alert);
+  }
+
+  .badge--outline {
+    background-color: transparent;
+    border-color: var(--color-rule);
+    color: var(--color-ink-muted);
+  }
+
+  .badge-dot {
+    width: 0.375rem;
+    height: 0.375rem;
+    flex: none;
+    border-radius: 9999px;
+    background-color: currentColor;
+  }
+
+  /* ── segmented control ───────────────────────────────────────────────────── */
+  .seg {
+    display: inline-flex;
+    width: 100%;
+    padding: 2px;
+    border: 1px solid var(--color-ink);
+    border-radius: var(--radius-hair);
+    background-color: var(--color-paper);
+  }
+
+  .seg-item {
+    position: relative;
+    display: flex;
+    flex: 1;
+    align-items: center;
+    justify-content: center;
+    height: 1.875rem;
+    font-family: var(--font-mono);
+    font-size: var(--text-micro);
+    font-weight: 600;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--color-ink-muted);
+    cursor: pointer;
+    transition:
+      background-color 120ms ease-out,
+      color 120ms ease-out;
+  }
+
+  .seg-item[data-selected="true"] {
+    background-color: var(--color-ink);
+    color: var(--color-paper);
+  }
+
+  .seg-item[data-selected="false"]:hover {
+    background-color: var(--color-fill);
+    color: var(--color-ink);
+  }
+
+  .seg--sm .seg-item {
+    height: 1.625rem;
+    letter-spacing: 0.14em;
+  }
+
+  .seg-item[data-disabled="true"] {
+    cursor: not-allowed;
+    opacity: 0.45;
+  }
+
+  .seg-item:has(:focus-visible) {
+    outline: 2px solid var(--color-accent);
+    outline-offset: 2px;
+  }
+
+  /* ── notices ─────────────────────────────────────────────────────────────── */
+  .notice {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 0.5rem;
+    padding: 0.5rem 0.75rem;
+    border: 1px solid var(--color-rule-strong);
+    border-left-width: 3px;
+    border-radius: var(--radius-hair);
+    background-color: var(--color-paper);
+    font-size: var(--text-meta);
+    line-height: 1.45;
+    color: var(--color-ink-soft);
+  }
+
+  .notice--alert {
+    border-color: var(--color-alert);
+    border-left-width: 3px;
+    background-color: var(--color-alert-wash);
+    color: var(--color-alert);
+  }
+
+  .notice--caution {
+    border-color: var(--color-pending);
+    border-left-width: 3px;
+    background-color: var(--color-pending-wash);
+    color: var(--color-pending);
+  }
+
+  .notice--confirm {
+    border-color: var(--color-live);
+    border-left-width: 3px;
+    background-color: var(--color-live-wash);
+    color: var(--color-live);
+  }
+
+  /* ── table rows ──────────────────────────────────────────────────────────── */
+  .row-link {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    padding-block: 0.625rem;
+    font-size: var(--text-meta);
+    color: var(--color-ink);
+    transition: background-color 120ms ease-out;
+  }
+
+  .row-link:hover {
+    background-color: var(--color-fill);
+  }
+
+  /* ── game entries (the lobby matrix) ─────────────────────────────────────── */
+  .entry {
+    display: flex;
+    height: 100%;
+    width: 100%;
+    flex-direction: column;
+    justify-content: space-between;
+    gap: 1rem;
+    padding: 1rem;
+    text-align: left;
+    background-color: var(--color-paper);
+    border: 1px solid var(--color-rule-strong);
+    border-radius: var(--radius-hair);
+    cursor: pointer;
+    transition:
+      border-color 120ms ease-out,
+      background-color 120ms ease-out;
+  }
+
+  .entry:hover:not(:disabled) {
+    border-color: var(--color-ink);
+    background-color: var(--color-fill);
+  }
+
+  .entry:disabled {
+    cursor: not-allowed;
+    opacity: 0.55;
+  }
+
+  /* The rule that separates an entry's name from its footer, and the only place
+     the accent appears in the grid — one oxblood tick per entry, on the left of
+     its index number. */
+  .entry-foot {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.75rem;
+    padding-top: 0.625rem;
+    border-top: 1px solid var(--color-rule);
+  }
+
+  /* ── seats (the scoreboard) ──────────────────────────────────────────────── */
+  .seat {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    padding: 0.625rem 0.75rem;
+    border: 1px solid var(--color-rule-strong);
+    border-radius: var(--radius-hair);
+    background-color: var(--color-paper);
+    transition: border-color 120ms ease-out;
+  }
+
+  .seat[data-to-move="true"] {
+    border-color: var(--color-ink);
+  }
+
+  .seat[data-winner="true"] {
+    border-color: var(--color-live);
+    background-color: var(--color-live-wash);
+  }
+
+  /* The seat's piece: a printed disc, ring inside fill, no shadow. */
+  .seat-piece {
+    display: grid;
+    place-items: center;
+    flex: none;
+    width: 2rem;
+    height: 2rem;
+    border-radius: 9999px;
+    border: 1px solid var(--color-ink);
+    font-family: var(--font-mono);
+    font-size: var(--text-micro);
+    font-weight: 700;
+  }
+
+  .seat-piece[data-color="black"] {
+    background-color: var(--color-ink);
+    color: var(--color-paper);
+  }
+
+  .seat-piece[data-color="white"] {
+    background-color: var(--color-paper);
+    color: var(--color-ink);
+  }
+
+  .seat-piece[data-to-move="true"] {
+    outline: 2px solid var(--color-accent);
+    outline-offset: 2px;
+  }
+
+  /* ── history list ────────────────────────────────────────────────────────── */
+  .history-row {
+    display: grid;
+    grid-template-columns: 2.25rem 1fr auto;
+    align-items: center;
+    gap: 0.5rem;
+    padding-block: 0.375rem;
+    border-bottom: 1px solid var(--color-rule);
+    font-size: var(--text-meta);
+    color: var(--color-ink-soft);
+  }
+
+  .history-row[data-last="true"] {
+    color: var(--color-ink);
+  }
+
+  .history-row[data-last="true"] .history-index {
+    color: var(--color-accent);
+  }
+
+  .history-index {
+    font-family: var(--font-mono);
+    font-size: var(--text-micro);
+    color: var(--color-ink-muted);
+    font-variant-numeric: tabular-nums;
+  }
+}
+
 @layer utilities {
   /* Scroll containers used by the history timeline: keep the hairline UI but
      hide the chunky scrollbar on touch platforms. */
@@ -178,12 +817,12 @@
     display: none;
   }
 
-  /* Dotted paper backdrop for dark squares on checkers and reversi. */
+  /* Board cells: chalk paper and a darker printed square. */
   .board-cell-dark {
-    background-color: var(--color-board-subtle);
+    background-color: var(--color-fill);
   }
 
   .board-cell-light {
-    background-color: var(--color-board-light);
+    background-color: var(--color-paper);
   }
 }

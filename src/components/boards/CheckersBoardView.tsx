@@ -22,16 +22,12 @@
  */
 
 import { useMemo } from "react";
-
-import { assertBoardSnapshot, CheckersPiece, Coordinates } from "@/engine/types";
-import { CHECKERS_SIZE, isPlayableSquare } from "@/engine/rules/checkers";
-import { cn, formatGridSquare } from "@/lib/utils";
 import { BoardTile } from "@/components/primitives/BoardTile";
+import { CHECKERS_SIZE, isPlayableSquare } from "@/engine/rules/checkers";
+import { assertBoardSnapshot, type CheckersPiece, type Coordinates } from "@/engine/types";
+import { cn, formatGridSquare } from "@/lib/utils";
 import type { BoardViewProps } from "./boardViewTypes";
-import { coordKey, isLastMove, lastMoveWash, SquareRole, squareRole } from "./boardViewTypes";
-
-/** Disc diameter as a fraction of its square. The remainder is the well. */
-const PIECE_RATIO = 0.82;
+import { coordKey, isLastMove, lastMoveWash, type SquareRole, squareRole } from "./boardViewTypes";
 
 function Checker({ piece }: { piece: CheckersPiece }): React.ReactElement {
   const isKing = piece.type === "king";
@@ -40,18 +36,19 @@ function Checker({ piece }: { piece: CheckersPiece }): React.ReactElement {
   return (
     <span
       aria-hidden="true"
+      // Flat pieces with a rim in the opposite ink — the ink piece carries a
+      // paper rim so it separates from the ink square it stands on, the paper
+      // piece an ink one so it separates from the paper squares beside it.
       className={cn(
-        "relative flex w-full items-center justify-center rounded-full border-2 shadow-md",
-        isBlack
-          ? "border-neutral-600 bg-neutral-900"
-          : "border-amber-300 bg-amber-50"
+        "relative flex w-full items-center justify-center rounded-full border-2",
+        isBlack ? "border-paper bg-ink" : "border-ink bg-paper"
       )}
       style={{ aspectRatio: "1 / 1" }}
     >
       {isKing ? (
-        // White pieces are cream on a dark square, so the crown is ink; black
-        // pieces are near-black on a dark square, so theirs is gold. Both stay
-        // legible against the disc they sit on.
+        // The crown is struck in the opposite ink to its disc: paper on the ink
+        // piece, ink on the paper one. Both are the disc's own rim colour, so a
+        // crowned piece reads as one object rather than a badge stuck on it.
         //
         // The crown is drawn, not typed. It used to be a chess-king character,
         // which names a *chess* piece rather than a checkers crown and is
@@ -60,10 +57,8 @@ function Checker({ piece }: { piece: CheckersPiece }): React.ReactElement {
         // those. One path is the same mark everywhere and costs one node.
         <span
           className={cn(
-            "flex w-[68%] items-center justify-center rounded-full border-2",
-            isBlack
-              ? "border-amber-400/70 text-amber-300"
-              : "border-amber-500/60 text-amber-700"
+            "flex w-[68%] items-center justify-center",
+            isBlack ? "text-paper" : "text-ink"
           )}
         >
           <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false" className="size-[62%]">
@@ -85,10 +80,9 @@ function Checker({ piece }: { piece: CheckersPiece }): React.ReactElement {
         </span>
       ) : (
         <span
-          className={cn(
-            "block size-[30%] rounded-full",
-            isBlack ? "bg-neutral-600" : "bg-amber-300"
-          )}
+          // A plain piece is a disc with a single pip in its rim colour, so the
+          // two ranks differ by one mark rather than by hue.
+          className={cn("block size-[26%] rounded-full", isBlack ? "bg-paper" : "bg-ink")}
         />
       )}
     </span>
@@ -125,19 +119,17 @@ export function CheckersBoardView({
 
   return (
     <div
-      role="grid"
+      role="group"
       aria-label={label}
-      aria-rowcount={CHECKERS_SIZE}
-      aria-colcount={CHECKERS_SIZE}
       aria-disabled={disabled || undefined}
-      className="grid w-full max-w-[min(92vw,560px)] gap-0.5 rounded-lg border-2 border-neutral-800 p-0.5"
+      className="grid w-full max-w-[min(92vw,560px)] gap-0 border border-ink"
       style={{
         aspectRatio: "1 / 1",
         gridTemplateColumns: `repeat(${CHECKERS_SIZE}, minmax(0, 1fr))`,
-        // The playable squares are dark slate and the off-play squares are
-        // light slate, so the checkerboard survives even before a piece lands
-        // on it. The two used to be the same near-white as the page.
-        backgroundColor: "var(--color-neutral-800)",
+        // The playable squares are ink and the off-play squares paper, so the
+        // checkerboard survives even before a piece lands on it. The two used
+        // to be the same near-white as the page.
+        backgroundColor: "var(--color-ink)",
         // Contained units so the crown glyph can size itself against the board
         // rather than against the viewport.
         containerType: "inline-size",
@@ -164,24 +156,22 @@ export function CheckersBoardView({
               // An inset ring: it paints inside the square, so it cannot take a
               // pixel from its neighbour and the checkerboard stays visible
               // under the lifted piece.
-              selectedRingClass="ring-4 ring-inset ring-amber-400"
+              selectedRingClass="ring-4 ring-inset ring-paper"
               isLegalTarget={target && !disabled}
               // One marker, drawn by the tile. The view used to render a ghost
               // disc of its own *and* accept BoardTile's dot underneath it, so
               // every destination carried two overlapping rings; a single
               // dashed disc is the truer preview, since it is the shape the
               // square will take.
-              targetDotClass="after:animate-pulse after:border-2 after:border-dashed after:border-amber-300 after:bg-amber-300/10"
+              targetDotClass="after:animate-pulse after:border after:border-dashed after:border-paper after:bg-paper/15"
               isLastMove={isLastMove(lastMove, coord)}
               onClick={() => onSquareActivate(coord)}
               className={cn(
-                "rounded-sm p-[9%]",
-                playable
-                  ? "bg-neutral-800 hover:bg-neutral-700 disabled:hover:bg-neutral-800"
-                  : "bg-neutral-200",
+                "p-[9%]",
+                playable ? "bg-ink hover:bg-ink-soft disabled:hover:bg-ink" : "bg-paper",
                 "disabled:cursor-not-allowed",
                 lastMoveWash(role),
-                role === "selectable" && !disabled && "hover:bg-neutral-600"
+                role === "selectable" && !disabled && "hover:bg-ink-soft"
                 // No `after:` marker and no last-move ring here: BoardTile owns
                 // both, and a view painting its own leaves two competing sets
                 // of utilities on one element.

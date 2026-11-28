@@ -319,9 +319,12 @@ export function GameScreen({
     // room has not been loaded yet. Both deserve an explanation and a way
     // out rather than an empty shell.
     return (
-      <div className="flex min-h-dvh flex-col items-center justify-center gap-4 bg-board-light p-6 text-center text-board-dark">
-        <h1 className="text-lg font-semibold">This match could not be opened</h1>
-        <p className="max-w-sm text-sm text-board-muted">
+      <div className="shell items-center justify-center gap-4 p-6 text-center">
+        <p className="label">Match unavailable</p>
+        <h1 className="text-title font-semibold tracking-tight text-ink">
+          This match could not be opened
+        </h1>
+        <p className="max-w-sm text-meta leading-relaxed text-ink-muted">
           {isRealtime
             ? "The room has not finished loading. It will appear as soon as the move log is verified."
             : "The saved session was not found. It may have been cleared from this browser."}
@@ -373,31 +376,21 @@ export function GameScreen({
       boardHeader={
         <div className="flex w-full max-w-sm flex-col gap-2">
           {rejectionMessage ? (
-            <p
-              role="status"
-              className="rounded-md border border-error/40 bg-error/10 px-3 py-1.5 text-center text-xs text-board-dark"
-            >
+            <p role="status" className="notice notice--alert justify-center text-center">
               {rejectionMessage}
-              <button
-                type="button"
-                onClick={acknowledgeRejection}
-                className="ml-2 underline underline-offset-2"
-              >
+              <button type="button" onClick={acknowledgeRejection} className="btn btn--quiet btn--sm">
                 Dismiss
               </button>
             </p>
           ) : null}
           {queue.lastError ? (
-            <p
-              role="status"
-              className="rounded-md border border-hairline bg-board-subtle px-3 py-1.5 text-center text-xs text-board-muted"
-            >
+            <p role="status" className="notice justify-center text-center">
               {queue.lastError}
               {queue.pendingCount > 0 ? (
                 <button
                   type="button"
                   onClick={() => void queue.flushNow()}
-                  className="ml-2 underline underline-offset-2"
+                  className="btn btn--quiet btn--sm"
                 >
                   Retry now
                 </button>

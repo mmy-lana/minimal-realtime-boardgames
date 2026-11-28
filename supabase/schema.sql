@@ -37,13 +37,20 @@ exception when duplicate_object then null; end $$;
 -- new label does not exist until this statement has run).
 --
 -- Three outcomes, all of them "already correct" for a re-run:
---   * fresh install  -> 'chess' is absent      -> undefined_object
---   * migrated       -> 'hex' present, no 'chess' -> undefined_object
+--   * fresh install  -> 'chess' is absent      -> invalid_parameter_value (22023)
+--   * migrated       -> 'hex' present, no 'chess' -> invalid_parameter_value (22023)
 --   * mid-migration  -> both present           -> the rename runs
+--
+-- PostgreSQL reports a missing old label as SQLSTATE 22023
+-- ("… is not an existing enum label"), not as undefined_object, so the
+-- handler must catch invalid_parameter_value or a fresh install raises an
+-- uncaught error right here — and anything applying this file under
+-- ON_ERROR_STOP or one transaction aborts before a single table exists.
 do $$ begin
   alter type public.game_kind rename value 'chess' to 'hex';
 exception
   when undefined_object then null;
+  when invalid_parameter_value then null;
   when duplicate_object then null;
   when syntax_error then null;
 end $$;

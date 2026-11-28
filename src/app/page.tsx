@@ -4,7 +4,7 @@ import { ErrorBoundary } from "@/components/primitives/ErrorBoundary";
 
 export default function HomePage(): React.ReactElement {
   return (
-    <div className="flex min-h-dvh w-full flex-col bg-board-light text-board-dark">
+    <div className="flex min-h-dvh w-full flex-col">
       {/*
         The outermost boundary. Nothing above it can catch a failure, so this
         is what stands between a render-time exception and a blank page. The

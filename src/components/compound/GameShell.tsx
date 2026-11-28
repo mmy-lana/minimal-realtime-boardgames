@@ -250,75 +250,72 @@ export function GameShell({
   const counts = pieceCounts;
 
   return (
-    <div
-      className="flex min-h-dvh w-full flex-col bg-board-light text-board-dark"
-      // A page that grows past the viewport height gets a scrollbar, and a
-      // scrollbar takes width. Reserving its gutter permanently means the board
-      // and the rail are laid out against the same width whether or not the
-      // page is currently scrollable — otherwise the first move that lengthens
-      // the history list shifts the entire board sideways.
-      style={{ scrollbarGutter: "stable" }}
-    >
-      {/* Top bar: the way out and the way to the rules on the left, identity in
-          the middle, connection truth on the right. */}
-      <header className="sticky top-0 z-20 flex items-center gap-3 border-b border-hairline bg-board-light/95 px-3 py-2.5 backdrop-blur supports-[backdrop-filter]:bg-board-light/80 sm:px-4">
-        <button
-          type="button"
-          onClick={() => (isLiveMatch ? setConfirmExit(true) : onBackToLobby())}
-          aria-label="Back to games"
-          className="inline-flex shrink-0 items-center gap-1.5 rounded-md border border-hairline px-2 py-1.5 text-xs font-medium text-board-dark transition-colors hover:bg-board-subtle focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-board-dark"
-        >
-          <span aria-hidden="true">&larr;</span>
-          <span className="hidden sm:inline">Games</span>
-        </button>
-
-        <div className="min-w-0 flex-1">
-          <h1 className="truncate text-sm font-semibold leading-tight sm:text-base">
-            {metadata.name}
-          </h1>
-          <p className="truncate text-xs text-board-muted">
-            {mode === "offline_local"
-              ? `${metadata.gridLabel} · Pass & play`
-              : `${metadata.gridLabel} · ${roomId ? `Room ${roomId.slice(0, 8)}` : "Realtime match"}`}
-          </p>
-        </div>
-
-        <div className="flex shrink-0 items-center gap-2">
+    <div className="shell" style={{ scrollbarGutter: "stable" }}>
+      {/* The masthead of a scorecard: the rule across the top of the sheet, the
+          way out on the left, the match's identity in the middle, and the truth
+          about the connection on the right. It is sticky because a long history
+          list on a phone otherwise scrolls the only way back off the screen. */}
+      <header className="masthead sticky top-0 z-20">
+        <div className="measure flex items-center gap-3 py-2.5">
           <button
             type="button"
-            onClick={() => setShowHelp(true)}
-            className="rounded-md border border-hairline px-2 py-1.5 text-xs font-medium text-board-dark transition-colors hover:bg-board-subtle focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-board-dark"
+            onClick={() => (isLiveMatch ? setConfirmExit(true) : onBackToLobby())}
+            aria-label="Back to games"
+            className="btn btn--secondary btn--sm shrink-0"
           >
-            How to play
+            <span aria-hidden="true">&larr;</span>
+            <span className="hidden sm:inline">Games</span>
           </button>
 
-          {isSharedLink && onCopyLink ? (
+          <div className="min-w-0 flex-1">
+            <p className="label truncate">
+              {metadata.gridLabel}
+              {" · "}
+              {mode === "offline_local"
+                ? "Pass & play"
+                : roomId
+                  ? `Room ${roomId.slice(0, 8)}`
+                  : "Realtime match"}
+            </p>
+            <h1 className="truncate text-lead font-semibold leading-tight tracking-tight text-ink">
+              {metadata.name}
+            </h1>
+          </div>
+
+          <div className="flex shrink-0 items-center gap-2">
             <button
               type="button"
-              onClick={onCopyLink}
-              className="hidden rounded-md border border-hairline px-2.5 py-1.5 text-xs font-medium text-board-dark transition-colors hover:bg-board-subtle focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-board-dark sm:inline-flex"
+              onClick={() => setShowHelp(true)}
+              className="btn btn--secondary btn--sm"
             >
-              Copy link
+              How to play
             </button>
-          ) : null}
 
-          <NetworkIndicator
-            connection={connection}
-            isOnline={isOnline}
-            pendingCount={pendingCount}
-            syncState={syncState}
-            className="shrink-0"
-          />
+            {isSharedLink && onCopyLink ? (
+              <button
+                type="button"
+                onClick={onCopyLink}
+                className="btn btn--secondary btn--sm hidden sm:inline-flex"
+              >
+                Copy link
+              </button>
+            ) : null}
+
+            <NetworkIndicator
+              connection={connection}
+              isOnline={isOnline}
+              pendingCount={pendingCount}
+              syncState={syncState}
+              className="shrink-0"
+            />
+          </div>
         </div>
       </header>
 
-      {/* Section 3.1: `flex-col` below md, `flex-row` at md and up.
-          `items-start` pins both columns to the top so a growing rail grows
-          downward only, and `justify-center` centres the pair as a unit in the
-          space left over. */}
-      <main className="mx-auto flex w-full max-w-6xl min-h-0 flex-1 flex-col items-center gap-6 p-4 md:flex-row md:items-start md:justify-center md:gap-8 md:p-6">
-        {/* The board column expands to take all remaining space alongside the 320px rail */}
-        <div className="flex w-full min-w-0 flex-1 flex-col items-center gap-4">
+      {/* The table: board on the left, scorecard rail on the right. Below md the
+          rail simply follows the board down the page. */}
+      <main className="measure flex min-h-0 flex-1 flex-col items-center gap-5 py-4 md:flex-row md:items-start md:justify-center md:gap-8 md:py-6">
+        <div className="flex w-full min-w-0 flex-1 flex-col items-center gap-3">
           {boardHeader}
 
           {outcome && !showOutcomeDialog ? (
@@ -328,11 +325,13 @@ export function GameShell({
             // answered. Only a decided match has somewhere to go.
             <div
               className={cn(
-                "flex w-full max-w-sm flex-wrap items-center justify-center gap-x-3 gap-y-1 rounded-lg border px-3 py-2 text-center text-xs text-board-dark",
+                "flex w-full max-w-sm flex-wrap items-center justify-center gap-x-3 gap-y-2 border px-3 py-2 text-center text-meta",
                 // Green only where there is a line on the board to match it. A
                 // draw or a resignation in a green box would be announcing a
                 // highlight that is not there.
-                hasWinningLine ? "border-win/40 bg-win-wash/60" : "border-hairline bg-board-subtle"
+                hasWinningLine
+                  ? "border-win/40 bg-win-wash/60 text-ink"
+                  : "border-hairline bg-board-subtle text-ink-soft",
               )}
             >
               {/* The status role sits on the sentence, not on the banner: a live
@@ -346,7 +345,7 @@ export function GameShell({
               <button
                 type="button"
                 onClick={() => setShowOutcomeDialog(true)}
-                className="inline-flex items-center gap-1 font-medium text-board-dark underline underline-offset-2"
+                className="btn btn--secondary btn--sm"
               >
                 View match result
                 {/* Drawn, not typed: an arrow character is a glyph this app
@@ -364,59 +363,65 @@ export function GameShell({
           {railFooter ? <div className="w-full max-w-sm">{railFooter}</div> : null}
         </div>
 
-        {/* The rail. On mobile it is simply the next sibling in the column; on
-            tablet and desktop it is a bounded column beside the board. */}
+        {/* The rail: two printed panels, seats over moves. The seats are always
+            stacked rather than side by side — two cards in a 20rem column is the
+            misalignment that makes a rail look accidental. */}
         <aside
           aria-label="Match panel"
           className={cn(
-            "flex w-full flex-col gap-4 md:w-72 md:shrink-0 md:gap-5",
-            isDesktop ? "md:sticky md:top-20 md:self-start" : "md:max-h-[calc(100dvh-6rem)]"
+            "flex w-full flex-col gap-3 md:w-80 md:shrink-0",
+            isDesktop ? "md:sticky md:top-24 md:self-start" : "md:max-h-[calc(100dvh-6rem)]",
           )}
         >
-          <div
-            className={cn(
-              "grid gap-2",
-              // Section 5.1: side-by-side seats from 768px, stacked below it.
-              isWide ? "md:grid-cols-2" : "grid-cols-1"
-            )}
-          >
-            {order.map((color) => (
-              <PlayerScoreCard
-                key={color}
-                color={color}
-                isLocalSeat={color === localSeat}
-                isToMove={status === "active" && currentTurn === color}
-                status={status}
-                isSeated={isSeated[color]}
-                gameKind={gameKind}
-                mode={mode}
-                pieceCounts={counts}
-                detail={
-                  status === "active"
-                    ? // A local match is hot-seat: the other colour is played
-                      // from the same device, so "Thinking…" would describe a
-                      // person who is sitting right there.
-                      currentTurn === color
-                        ? mode === "offline_local"
-                          ? "To move"
-                          : "Your turn"
-                        : mode === "offline_local"
-                          ? "Waiting"
-                          : "Thinking…"
-                    : undefined
-                }
-              />
-            ))}
-          </div>
+          <section aria-label="Seats" className="card card-pad flex flex-col gap-2">
+            <div className="section-head">
+              <h2 className="label label-ink">Seats</h2>
+              <span className="section-head-rule" aria-hidden="true" />
+              <span className="card-meta">
+                {status === "active" ? "In play" : status === "waiting" ? "Seating" : "Final"}
+              </span>
+            </div>
+            <div className="flex flex-col gap-2">
+              {order.map((color) => (
+                <PlayerScoreCard
+                  key={color}
+                  color={color}
+                  isLocalSeat={color === localSeat}
+                  isToMove={status === "active" && currentTurn === color}
+                  status={status}
+                  isSeated={isSeated[color]}
+                  gameKind={gameKind}
+                  mode={mode}
+                  pieceCounts={counts}
+                  detail={
+                    status === "active"
+                      ? // A local match is hot-seat: the other colour is played
+                        // from the same device, so "Thinking…" would describe a
+                        // person who is sitting right there.
+                        currentTurn === color
+                          ? mode === "offline_local"
+                            ? "To move"
+                            : "Your turn"
+                          : mode === "offline_local"
+                            ? "Waiting"
+                            : "Thinking…"
+                      : undefined
+                  }
+                />
+              ))}
+            </div>
+          </section>
 
-          <MoveHistoryTimeline
-            moves={moves}
-            gameKind={gameKind}
-            lastMoveId={lastMoveId}
-            localSeat={localSeat}
-            defaultCollapsed={!isWide}
-            className="min-h-0"
-          />
+          <div className="card card-pad flex min-h-0 flex-col">
+            <MoveHistoryTimeline
+              moves={moves}
+              gameKind={gameKind}
+              lastMoveId={lastMoveId}
+              localSeat={localSeat}
+              defaultCollapsed={!isWide}
+              className="min-h-0"
+            />
+          </div>
         </aside>
       </main>
 
@@ -432,14 +437,14 @@ export function GameShell({
           </Button>
         }
       >
-        <ol className="space-y-3">
+        <ol className="flex flex-col divide-y divide-rule">
           {rules.steps.map((step, index) => (
-            <li key={step} className="flex gap-3 text-sm leading-relaxed text-board-dark/85">
+            <li key={step} className="flex gap-3 py-2.5 text-meta leading-relaxed text-ink-soft first:pt-0 last:pb-0">
               <span
                 aria-hidden="true"
-                className="mt-0.5 grid size-5 shrink-0 place-items-center rounded-full bg-board-subtle font-mono text-[11px] font-semibold text-board-dark"
+                className="mono mt-0.5 shrink-0 text-micro font-semibold text-accent"
               >
-                {index + 1}
+                {String(index + 1).padStart(2, "0")}
               </span>
               <span>{step}</span>
             </li>
@@ -471,7 +476,7 @@ export function GameShell({
           </div>
         }
       >
-        <p className="text-sm leading-relaxed text-board-dark/80">
+        <p className="text-meta leading-relaxed text-ink-soft">
           {mode === "offline_local"
             ? "This is not a loss and nothing is scored — you can come back to it."
             : "Nothing is scored by leaving, but the match stays paused for you."}

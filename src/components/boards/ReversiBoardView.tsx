@@ -8,10 +8,11 @@
  * move instead of just marking the square. A filled disc on a legal square is
  * never possible, so the two states cannot be confused.
  *
- * The felt is dark green and the discs carry a light rim each, so black reads
- * against the felt and white reads against its own shadow — the monochrome
- * palette this board used to share with the rest of the product put both
- * colours on a background of their own.
+ * The board is printed rather than felted: chalk-paper cells separated by the
+ * page ink, which is the same grid the other printed boards use. Both discs are
+ * flat and rimmed — the ink disc sits on paper, the paper disc carries an ink
+ * rim — so each colour is legible at 16:1 and 21:1 against the cell it lies on,
+ * with no shadow and no felt to tune.
  */
 
 import { useMemo } from "react";
@@ -28,10 +29,8 @@ function Disc({ color }: { color: "black" | "white" }): React.ReactElement {
     <span
       aria-hidden="true"
       className={cn(
-        "block w-full rounded-full border-2 shadow-md",
-        color === "black"
-          ? "border-neutral-600 bg-neutral-950"
-          : "border-neutral-300 bg-neutral-50"
+        "block w-full rounded-full border",
+        color === "black" ? "border-ink bg-ink" : "border-ink bg-paper"
       )}
       style={{ aspectRatio: "1 / 1" }}
     />
@@ -68,12 +67,10 @@ export function ReversiBoardView({
 
   return (
     <div
-      role="grid"
+      role="group"
       aria-label={label}
-      aria-rowcount={REVERSI_SIZE}
-      aria-colcount={REVERSI_SIZE}
       aria-disabled={disabled || undefined}
-      className="grid w-full gap-1 rounded-lg border-2 border-emerald-950 bg-emerald-900 p-1.5 shadow-md sm:gap-1.5 sm:p-2"
+      className="grid w-full gap-[2px] border border-ink bg-ink p-[2px]"
       style={{
         gridTemplateColumns: `repeat(${REVERSI_SIZE}, minmax(0, 1fr))`,
       }}
@@ -97,27 +94,27 @@ export function ReversiBoardView({
               // the one thing on a tile that survives `disabled`, since it is
               // painted by a pseudo-element and not by the button's own state.
               isLegalTarget={target && !disabled}
-              // The default selection ring is board-dark, which vanishes into
-              // the felt. Reversi is the one board where that default is wrong.
-              selectedRingClass="ring-2 ring-inset ring-emerald-200"
+              // The default selection ring is the accent, which on a paper cell
+              // is exactly right; a paper ring would vanish here.
+              selectedRingClass="ring-2 ring-inset ring-accent"
               // One marker, drawn by the tile. The view used to paint a ghost
               // disc of its own *and* let BoardTile paint a dot underneath it,
               // so every legal square carried two overlapping rings; a single
               // hollow disc is also the truer preview, since it is the shape
               // the square will take rather than a dot in the middle of it.
-              targetDotClass="after:animate-pulse after:border-2 after:border-dashed after:border-emerald-200/90 after:bg-emerald-300/10"
+              targetDotClass="after:animate-pulse after:border after:border-dashed after:border-accent/80 after:bg-accent/10"
               isLastMove={isLastMove(lastMove, coord)}
               onClick={() => onSquareActivate(coord)}
               className={cn(
                 "rounded-full",
-                "bg-emerald-800",
-                "hover:bg-emerald-700",
-                "disabled:hover:bg-emerald-800",
+                "bg-paper",
+                "hover:bg-fill",
+                "disabled:hover:bg-paper",
                 lastMoveWash(role),
                 // No last-move ring here: BoardTile already draws one, and two
                 // `ring-*` utilities on an element are a conflict resolved by
                 // stylesheet order rather than by intent.
-                target && "bg-emerald-600"
+                target && "bg-fill"
               )}
             >
               {cell !== null ? <Disc color={cell} /> : null}

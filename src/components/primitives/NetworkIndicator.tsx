@@ -88,14 +88,18 @@ export function NetworkIndicator({
       aria-live="polite"
       title={presentation.detail}
       className={cn(
-        "inline-flex items-center gap-2 font-mono text-[10px] uppercase tracking-widest",
+        // A printed indicator, not a floating chip: hairline box in the tone's
+        // own ink, mono caps label, one dot. It sits flush with the masthead's
+        // other right-hand element at every width.
+        "inline-flex items-center gap-2 border border-current px-2 py-1",
+        "font-mono text-micro uppercase leading-none tracking-[0.12em]",
         presentation.tone === "error"
           ? "text-status-error"
           : presentation.tone === "pending"
             ? "text-status-pending"
             : presentation.tone === "live"
               ? "text-status-live"
-              : "text-board-muted",
+              : "text-ink-muted",
         className,
       )}
     >

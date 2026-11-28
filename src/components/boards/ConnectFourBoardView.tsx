@@ -19,7 +19,7 @@
  * the frame they were supposed to fill.
  *
  * The fix is to put the ratio on a box with no chrome of its own. The frame
- * (padding, border, shadow) is an outer wrapper; the playfield inside it is
+ * (padding and border) is an outer wrapper; the playfield inside it is
  * exactly 7:6 with no gap. That makes every cell exactly square — the columns
  * are `W/7` and the rows are `(W*6/7)/6`, which is the same number — and the
  * separation between sockets comes from per-cell padding instead of a gap that
@@ -28,8 +28,8 @@
  *
  * Colour is a contrast decision, and it follows the player names. The score
  * cards and the result dialog call the players Black and White, so the discs
- * are black and white too: a jet-black disc with a bright rim, and a white disc
- * with a dark one. Painting them red and amber would have been a livelier
+ * are black and white too: the ink disc carries a paper rim, and the paper disc
+ * an ink one. Painting them red and amber would have been a livelier
  * board and a worse product — a red disc labelled "Black" in the move list is
  * the kind of detail that makes players stop trusting the interface.
  */
@@ -55,17 +55,14 @@ function Disc({ color }: { color: PlayerColor }): React.ReactElement {
       className="relative block w-full"
       style={{ aspectRatio: "1 / 1" }}
     >
+      {/* Flat discs, not spheres. Each one carries a rim in the *other* ink:
+          that is what separates an ink disc from the ink plate it is dropped
+          into, and a paper disc from the paper hole it rests in — without
+          either depending on a highlight or a shadow to exist. */}
       <span
         className={cn(
           "absolute inset-0 rounded-full border-2",
-          color === "black"
-            ? // Jet black, kept legible on a near-black socket by a bright rim
-              // and a single specular highlight — without the rim the disc and
-              // the hole it sits in are the same shape in the same shade.
-            "border-neutral-400 bg-[radial-gradient(circle_at_34%_28%,#52525b_0%,#18181b_46%,#000000_100%)] shadow-[0_2px_4px_rgba(0,0,0,0.6)]"
-            : // Pearl white with a dark rim, so it separates from the frame
-              // it is held in and from a white disc in the next column.
-              "border-neutral-700 bg-[radial-gradient(circle_at_34%_28%,#ffffff_0%,#f4f4f5_55%,#d4d4d8_100%)] shadow-[0_2px_4px_rgba(0,0,0,0.45)]"
+          color === "black" ? "border-paper bg-ink" : "border-ink bg-paper"
         )}
       />
     </span>
@@ -94,24 +91,23 @@ export function ConnectFourBoardView({
 
   return (
     <div
-      role="grid"
+      role="group"
       aria-label={label}
-      aria-colcount={CONNECT4_COLS}
-      aria-rowcount={CONNECT4_ROWS}
       aria-disabled={disabled || undefined}
       className={cn(
-        // The frame. Matte navy, so the black discs and the white ones both
-        // have something to sit against, with a darker border to lift the whole
-        // thing off the page behind it. The cap matches the other boards: the
-        // stage hands out at most 620px minus its own padding, so a larger
-        // number here would be a ceiling that could never be reached.
-        "w-full max-w-[min(92vw,560px)] rounded-2xl border-2 border-slate-900 bg-slate-800 p-2 shadow-xl"
+        // The plate. Struck in the page ink, with the paper holes punched
+        // through it — so both inks of disc have something to sit against and
+        // the gutters between the holes read as the plate's own grid. The cap
+        // matches the other boards: the stage hands out at most 620px minus its
+        // own padding, so a larger number here would be a ceiling that could
+        // never be reached.
+        "w-full max-w-[min(92vw,560px)] border border-ink bg-ink p-2"
       )}
     >
       <div
         // The playfield. Exactly 7:6, with no padding, border or gap of its
         // own — that is what keeps the cells square. See the note above.
-        className="grid w-full overflow-hidden rounded-xl"
+        className="grid w-full overflow-hidden"
         data-c4-playfield=""
         style={{
           aspectRatio: `${CONNECT4_COLS} / ${CONNECT4_ROWS}`,
@@ -133,8 +129,11 @@ export function ConnectFourBoardView({
 
           return (
             <div
+              // biome-ignore lint/suspicious/noArrayIndexKey: fixed CONNECT4 grid — the index is the immutable column coordinate (x); columns never reorder or disappear
               key={`column-${x}`}
-              role="row"
+              // No `role="row"`: the column is a layout wrapper, not an ARIA
+              // row. Each socket below is a button and names its own row and
+              // column, which is what a screen reader reads out.
               className="relative grid"
               style={{
                 gridTemplateRows: `repeat(${CONNECT4_ROWS}, minmax(0, 1fr))`,
@@ -157,14 +156,14 @@ export function ConnectFourBoardView({
                     className={cn(
                       "flex aspect-square w-full items-center justify-center",
                       SOCKET_INSET,
-                      latest && "bg-amber-400/10"
+                      latest && "bg-fill/25"
                     )}
                   >
                     {/* The socket: the empty hole, cut into the frame. */}
                     <div
+                      data-c4-socket=""
                       className={cn(
-                        "relative w-full rounded-full bg-slate-950",
-                        "shadow-[inset_0_2px_5px_rgba(0,0,0,0.75)]",
+                        "relative w-full rounded-full bg-paper",
                         // The last move is marked on the socket, because the
                         // socket is the one part of a cell with room to glow.
                         //
@@ -173,7 +172,7 @@ export function ConnectFourBoardView({
                         // element is settled by stylesheet order rather than by
                         // intent. The winning four take precedence, because the
                         // last disc dropped is almost always one of them.
-                        isWinning ? "ring-4 ring-win" : latest && "ring-2 ring-amber-400"
+                        isWinning ? "ring-4 ring-win" : latest && "ring-2 ring-accent"
                       )}
                       style={{ aspectRatio: "1 / 1" }}
                     >
@@ -198,7 +197,7 @@ export function ConnectFourBoardView({
                         // one place that is genuinely in question.
                         <span
                           aria-hidden="true"
-                          className="absolute inset-0 animate-pulse rounded-full border-2 border-white/45 bg-white/20"
+                          className="absolute inset-0 animate-pulse rounded-full border-2 border-ink/50 bg-ink/20"
                         />
                       ) : null}
                     </div>
@@ -213,9 +212,9 @@ export function ConnectFourBoardView({
               <button
                 type="button"
                 className={cn(
-                  "absolute inset-0 z-10 min-h-[44px] rounded-xl",
-                  "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white",
-                  playable && !disabled && "cursor-pointer hover:bg-white/5"
+                  "absolute inset-0 z-10 min-h-[44px]",
+                  "focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-accent",
+                  playable && !disabled && "cursor-pointer hover:bg-paper/10"
                 )}
                 aria-label={
                   playable

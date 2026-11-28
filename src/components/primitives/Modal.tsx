@@ -120,6 +120,7 @@ export function Modal({
   }, [open]);
 
   // Move focus into the panel once it exists, preferring a real control.
+  // biome-ignore lint/correctness/useExhaustiveDependencies: portalReady is the intentional re-run trigger — the panel exists only after the portal has mounted
   React.useEffect(() => {
     if (!open) return;
     const panel = panelRef.current;
@@ -195,9 +196,12 @@ export function Modal({
   if (!open || !portalReady || typeof document === "undefined") return null;
 
   return createPortal(
+    // biome-ignore lint/a11y/noStaticElementInteractions: backdrop click-to-dismiss is a pointer convenience; Escape and the dialog carry keyboard interaction
     <div
       data-modal-backdrop=""
-      className="fixed inset-0 z-50 flex items-end justify-center bg-board-dark/40 p-4 sm:items-center animate-fade-in"
+      // Presentational backdrop: no interactive semantics of its own.
+      role="presentation"
+      className="fixed inset-0 z-50 flex items-end justify-center bg-ink/50 p-4 sm:items-center animate-fade-in"
       onMouseDown={(event) => {
         // Only a press that both starts and ends on the backdrop dismisses, so
         // a drag-select that ends outside the panel is not treated as a click.
@@ -213,19 +217,19 @@ export function Modal({
         aria-labelledby={titleId}
         aria-describedby={description ? descriptionId : undefined}
         tabIndex={-1}
+        // A printed card laid on the board: paper, one hairline box, one heavy
+        // oxblood rule across the top and no shadow — the overlay is what
+        // separates it from the page, exactly as a sheet on a table does.
         className={cn(
-          "w-full max-w-md border border-board-border bg-board-light shadow-xl outline-none animate-slide-up",
-          "max-h-[90dvh] overflow-y-auto",
+          "w-full max-w-md border border-ink border-t-[3px] border-t-accent bg-paper outline-none",
+          "max-h-[90dvh] overflow-y-auto scrollbar-none animate-slide-up",
           panelClassName,
         )}
       >
-        <div className="flex items-start justify-between gap-4 border-b border-board-border px-5 py-4">
+        <div className="flex items-start justify-between gap-4 border-b border-rule px-5 py-3.5">
           <h2
             id={titleId}
-            className={cn(
-              "text-sm font-medium uppercase tracking-wide",
-              hideTitle && "sr-only",
-            )}
+            className={cn("text-lead font-semibold tracking-tight text-ink", hideTitle && "sr-only")}
           >
             {title}
           </h2>
@@ -235,7 +239,7 @@ export function Modal({
               type="button"
               onClick={() => onClose?.()}
               aria-label={`Close ${title}`}
-              className="-mr-1 -mt-1 inline-flex size-8 shrink-0 items-center justify-center text-board-muted transition-colors hover:bg-board-subtle hover:text-board-dark"
+              className="-mr-1 -mt-1 inline-flex size-8 shrink-0 items-center justify-center rounded-hair border border-transparent text-ink-muted transition-colors hover:border-rule-strong hover:bg-fill hover:text-ink"
             >
               <CloseGlyph />
             </button>
@@ -244,7 +248,7 @@ export function Modal({
 
         <div className="px-5 py-4">
           {description ? (
-            <p id={descriptionId} className="mb-4 text-sm leading-relaxed text-board-muted">
+            <p id={descriptionId} className="mb-4 text-meta leading-relaxed text-ink-muted">
               {description}
             </p>
           ) : null}
@@ -252,7 +256,7 @@ export function Modal({
         </div>
 
         {footer ? (
-          <div className="flex flex-wrap justify-end gap-2 border-t border-board-border px-5 py-3">
+          <div className="flex flex-wrap justify-end gap-2 border-t border-rule bg-fill/60 px-5 py-3">
             {footer}
           </div>
         ) : null}

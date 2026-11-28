@@ -50,18 +50,25 @@ import { BoardTile } from "@/components/primitives/BoardTile";
 import type { BoardViewProps } from "./boardViewTypes";
 import { coordKey, isLastMove, lastMoveWash, type SquareRole, squareRole } from "./boardViewTypes";
 
-/** Width of one of the four goal rails. Fixed: they label an edge, not a cell. */
-const RAIL_CLASS = "rounded-sm";
+/** Width of one of the four goal rails. Fixed: they label an edge, not a cell.
+    Square-ended: the palette owns two radii, 0 and 2px, and a rail is neither a
+    control nor a disc, so it takes the hairline corner like every other rule. */
+const RAIL_CLASS = "rounded-hair";
 
 /** Thickness of a rail, in pixels. Fixed for the same reason. */
 const RAIL_THICKNESS = 9;
 
 /** The rails, as (colour, which edges) — see the module note. */
-const BLACK_RAIL = "bg-neutral-900";
-const WHITE_RAIL = "border border-neutral-300 bg-neutral-50";
+const BLACK_RAIL = "bg-ink";
+const WHITE_RAIL = "border border-ink bg-paper";
 
-/** Shared caption styling. Ten-point, tracked out, and never below 4.5:1. */
-const CAPTION_CLASS = "text-[9px] font-semibold uppercase leading-none tracking-[0.12em] text-neutral-700";
+/**
+ * Shared caption styling: the product's meta size in the mono face, tracked
+ * out, in the muted ink. It reads at 5.6:1 on the canvas and it is the same
+ * size as every other label in the interface — a rail is not a place to invent
+ * a tenth font size.
+ */
+const CAPTION_CLASS = "font-mono text-micro uppercase leading-none tracking-[0.12em] text-ink-muted";
 
 type ArrowDirection = "up" | "down" | "left" | "right";
 
@@ -173,9 +180,10 @@ function VerticalGoalEdge({ side, edge }: { readonly side: "left" | "right"; rea
       style={{ gridArea: `2 / ${side === "left" ? 1 : 3}` }}
     >
       {side === "left" ? <EdgeRail edge={edge} side={side} /> : null}
-      <span
-        className={cn("flex flex-col items-center gap-0.5 text-[8px] sm:gap-1 sm:text-[9px]", CAPTION_CLASS)}
-      >
+      {/* One size, the same one as every other label. The caption used to
+          shrink to 8px and then 9px on the narrow breakpoint, which is a fourth
+          and fifth size for the same word on the same board. */}
+      <span className={cn("flex flex-col items-center gap-1", CAPTION_CLASS)}>
         <EdgeArrow direction={arrow} />
         <span
           data-edge-words=""
@@ -191,36 +199,28 @@ function VerticalGoalEdge({ side, edge }: { readonly side: "left" | "right"; rea
 }
 
 /**
- * Black: jet. A near-black disc with the highlight on the upper left and the
- * shadow underneath, because a black disc on a pale board has no edge of its
- * own and has to be given one by the shading.
+ * Black: struck solid. On a chalk cell an ink disc needs no highlight to be
+ * found — the fill itself is 16:1 against the paper, which is more separation
+ * than a specular dot was ever providing.
  */
 function BlackStone(): React.ReactElement {
   return (
     <span
       aria-hidden="true"
-      className={cn(
-        "pointer-events-none relative block size-[74%] rounded-full bg-neutral-900",
-        "shadow-[inset_-1px_-2px_3px_rgba(0,0,0,0.95),0_1px_2px_rgba(0,0,0,0.35)]"
-      )}
-    >
-      <span className="absolute left-[24%] top-[15%] size-[32%] rounded-full bg-white/40" />
-    </span>
+      className="pointer-events-none block size-[74%] rounded-full border border-ink bg-ink"
+    />
   );
 }
 
 /**
- * White: pearl. Needs the dark hairline — a white disc on a near-white cell is
- * two very similar greys, and without the rim the stone is a smudge.
+ * White: the same disc in paper. It keeps the ink rim — a paper disc on a chalk
+ * cell is two neighbouring greys, and without the rim the stone is a smudge.
  */
 function WhiteStone(): React.ReactElement {
   return (
     <span
       aria-hidden="true"
-      className={cn(
-        "pointer-events-none block size-[74%] rounded-full border border-neutral-400 bg-neutral-50",
-        "shadow-[inset_-1px_-2px_3px_rgba(0,0,0,0.18),0_1px_2px_rgba(0,0,0,0.2)]"
-      )}
+      className="pointer-events-none block size-[74%] rounded-full border border-ink bg-paper"
     />
   );
 }
@@ -283,10 +283,8 @@ export function HexBoardView({
         <VerticalGoalEdge side="right" edge="white" />
 
         <div
-          role="grid"
+          role="group"
           aria-label={label}
-          aria-rowcount={HEX_SIZE}
-          aria-colcount={HEX_SIZE}
           aria-disabled={disabled || undefined}
           className="relative w-full"
           style={{ gridArea: "2 / 2", aspectRatio: "10 / 7" }}
@@ -347,7 +345,7 @@ export function HexBoardView({
                     // Hex is never a choice between two things. The gold glow is
                     // kept because it is the engine's own signal; it is not the
                     // signal a Hex player reads.
-                    selectedRingClass="ring-2 ring-inset ring-amber-400/90"
+                    selectedRingClass="ring-2 ring-inset ring-accent"
                     // Deliberately no destination marker. Every empty cell is
                     // legal on every turn, so 49 dots would be a full board of
                     // noise that says only what the board already shows: this
@@ -383,10 +381,14 @@ export function HexBoardView({
                       // A hairline border rather than a heavier one: at 49 cells
                       // the boundaries have to read as a grid without the grid
                       // competing with the stones sitting on it.
-                      "rounded-full border border-neutral-300 bg-neutral-100/80 shadow-sm",
+                      // 55% ink over the cell is 3.9:1 against it — a hairline
+                      // that is genuinely visible as a boundary rather than a
+                      // decorative tint, which is what makes the rhombus read as
+                      // 49 cells instead of a blank field with stones on it.
+                      "rounded-full border border-ink/55 bg-fill/70",
                       // A filled cell paints its own stone, so the cell's own fill
-                      // and shadow would only show as a ring around it.
-                      cell !== null && "border-transparent bg-transparent shadow-none",
+                      // would only show as a ring around it.
+                      cell !== null && "border-transparent bg-transparent",
                       // A cursor is the only affordance an empty Hex cell needs;
                       // the fill wash itself goes through `hoverWashClass` below,
                       // because a second `hover:bg-*` here would leave two on one
@@ -396,7 +398,7 @@ export function HexBoardView({
                     )}
                     hoverWashClass={
                       !disabled && cell === null
-                        ? "hover:border-neutral-400 hover:bg-neutral-200/90"
+                        ? "hover:border-ink hover:bg-fill"
                         : "hover:bg-transparent"
                     }
                   >
@@ -412,7 +414,7 @@ export function HexBoardView({
                       // arriving: a locked board must not advertise an option.
                       <span
                         aria-hidden="true"
-                        className="pointer-events-none block size-[74%] rounded-full bg-neutral-500/0 transition-colors duration-100 group-hover:bg-neutral-500/30"
+                        className="pointer-events-none block size-[74%] rounded-full bg-ink/0 transition-colors duration-100 group-hover:bg-ink/25"
                       />
                     )}
                   </BoardTile>

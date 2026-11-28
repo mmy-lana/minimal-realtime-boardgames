@@ -168,22 +168,23 @@ function WinnerBadge({ winner }: { winner: PlayerColor }): React.ReactElement {
   return (
     <span
       data-winner-badge={winner}
-      className="inline-flex items-center gap-2 rounded-full border border-board-border bg-board-subtle py-1 pl-1 pr-3"
+      className="inline-flex items-center gap-1.5 border border-rule-strong bg-paper py-0.5 pl-0.5 pr-2"
     >
+      {/* The same printed disc the scoreboard seats use: a flat fill and a
+          hairline ring, never a gradient. A result screen and a mid-game board
+          then speak one visual language. */}
       <span
         aria-hidden="true"
         className={cn(
-          "size-5 rounded-full",
-          // White is pearl with a rim, black is a near-black with a highlight:
-          // the same treatment the board discs get, so a result screen and a
-          // mid-game board speak the same visual language.
-          isBlack
-            ? "bg-[radial-gradient(circle_at_32%_26%,#52525b_0%,#18181b_42%,#000000_100%)]"
-            : "border border-neutral-300 bg-white"
+          "seat-piece size-5",
+          isBlack ? "bg-ink text-paper" : "bg-paper text-ink",
         )}
-      />
-      <span className="text-xs font-medium text-board-dark">
-        {COLOR_NAME[winner]} · Player {PLAYER_NUMBER[winner]}
+        data-color={winner}
+      >
+        {isBlack ? "B" : "W"}
+      </span>
+      <span className="font-mono text-micro uppercase tracking-[0.1em] text-ink">
+        {COLOR_NAME[winner]} · P{PLAYER_NUMBER[winner]}
       </span>
     </span>
   );
@@ -226,15 +227,12 @@ export function GameOverDialog({
       panelClassName="max-w-md"
     >
       <div className="space-y-5">
-        <p className="text-sm leading-relaxed text-board-dark/80">
+        <p className="text-meta leading-relaxed text-ink-soft">
           {body(outcome, gameKind, mode, localSeat)}
         </p>
 
         {isConflict && conflictDetail ? (
-          <p
-            role="status"
-            className="rounded-md border border-error/40 bg-error/10 px-3 py-2 text-xs text-board-dark"
-          >
+          <p role="status" className="notice notice--alert">
             {conflictDetail}
           </p>
         ) : null}
@@ -265,7 +263,7 @@ export function GameOverDialog({
             <Button
               variant="primary"
               onClick={onPlayAgain}
-              className={cn(outcome.kind === "win" && "bg-success text-white hover:bg-success/90")}
+              className={cn(outcome.kind === "win" && "btn--win")}
             >
               Play again
             </Button>

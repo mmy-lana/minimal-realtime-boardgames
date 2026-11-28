@@ -132,7 +132,13 @@ describe("DATA-CRASH-01: legacy rows in IndexedDB", () => {
     // And the page itself is still there.
     for (const kind of GAME_KINDS) {
       expect(
-        screen.getByLabelText(new RegExp(`Play ${getGameMetadata(kind).name}`, "i")),
+        screen.getByRole("button", {
+          // Matched by role and computed name, the way a screen reader meets
+          // it: the card's accessible name carries the game's name, and the
+          // verb in front of it comes from the card's own text rather than
+          // from an `aria-label` that would replace it.
+          name: new RegExp(`play ${getGameMetadata(kind).name}`, "i"),
+        }),
         `missing card for ${kind}`
       ).toBeTruthy();
     }
@@ -347,7 +353,9 @@ describe("REL-ERR-01: the recent-sessions boundary", () => {
     // game. That is the whole reason the boundary is scoped to this section
     // rather than to the page.
     for (const kind of KINDS) {
-      expect(screen.getByLabelText(new RegExp(`Play ${META[kind].name}`, "i"))).toBeTruthy();
+      expect(
+        screen.getByRole("button", { name: new RegExp(`play ${META[kind].name}`, "i") })
+      ).toBeTruthy();
     }
     consoleError.mockRestore();
   });
@@ -406,7 +414,9 @@ describe("DATA-CRASH-01: the root route mounts on legacy data", () => {
     // The six cards are the page's whole purpose; a player who cannot start a
     // game cannot use the site at all.
     for (const kind of GAME_KINDS) {
-      expect(screen.getByLabelText(new RegExp(`Play ${GAME_METADATA[kind].name}`, "i"))).toBeTruthy();
+      expect(
+        screen.getByRole("button", { name: new RegExp(`play ${GAME_METADATA[kind].name}`, "i") })
+      ).toBeTruthy();
     }
 
     // The one legitimate row still shows, proving the list rendered rather than

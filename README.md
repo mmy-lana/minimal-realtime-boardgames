@@ -9,7 +9,8 @@ Zero-asset, offline-first turn-based board games powered by Next.js, Supabase Re
 
 ## Overview
 
-A monochrome, high-density multiplayer game suite featuring six deterministic rulesets. It requires zero audio assets, no external icon libraries, and no client-side database UPDATE privileges.
+A chalk-and-ink multiplayer game suite featuring six deterministic rulesets, printed like a
+club scorecard. It requires zero audio assets, no external icon libraries, and no client-side database UPDATE privileges.
 
 Matches can be played locally on a single device or online via ephemeral URL invitations. Every action persists immediately to IndexedDB and synchronizes across clients with cryptographic seat authorization, conflict-resistant optimistic concurrency control, and deterministic history replay.
 
@@ -38,10 +39,70 @@ Matches can be played locally on a single device or online via ephemeral URL inv
 
 ---
 
+## Design: the club scorecard
+
+The interface is one idea: a printed scorecard from a games club, laid on a chalk-grey table.
+Chalk paper, near-black ink, hairline rules, monospaced numerals and a single oxblood accent for
+the marks that matter. No gradients, no shadows, no stock Tailwind palette, and two radii — 0 and
+2px — so every edge in the product is either square or barely rounded.
+
+| Role | Token | Value | Used for |
+| :--- | :--- | :--- | :--- |
+| Table | `--color-canvas` | `#e5e0d3` | the page behind every sheet |
+| Sheet | `--color-paper` | `#f6f3ea` | cards, the board plate, dialog panels |
+| Fill | `--color-fill` | `#ebe6d8` | hovered rows, filled strips, empty board cells |
+| Ink | `--color-ink` | `#17150f` | body copy, rules, the X mark, the black piece |
+| Ink soft | `--color-ink-soft` | `#38332a` | secondary copy |
+| Ink muted | `--color-ink-muted` | `#5c5647` | labels, meta lines, coordinates |
+| Hairline | `--color-rule` | `#cbc5b3` | dividers *inside* a surface (decorative only) |
+| Boundary | `--color-rule-strong` | `#857f6d` | card edges, plate edges, control outlines |
+| Accent | `--color-accent` | `#7b2a32` | oxblood: the O mark, selection, the masthead rule |
+| Live | `--color-live` | `#1e5b45` | a live connection, a won match |
+| Pending | `--color-pending` | `#6d500f` | a move waiting to be sent |
+| Alert | `--color-alert` | `#8b2a1f` | conflicts, errors, the vanishing mark |
+
+Two self-hosted variable fonts carry the whole interface — **Chivo** for text and **Martian Mono**
+for anything that is a number, a code or a label. They are vendored into `public/fonts/`, so
+nothing is fetched at runtime and the type never reflows on load. Both are licensed under the SIL
+Open Font License 1.1, which permits bundling: Chivo by Omnibus-Type
+(<https://github.com/Omnibus-Type/Chivo>), Martian Mono by Evil Martians
+(<https://github.com/evilmartians/mono>). The type scale is six steps
+(`micro`, `meta`, `body`, `lead`, `title`, `figure`) declared as tokens; no component invents its
+own font size.
+
+The six boards are one family, not six widgets. Paper is the field, ink is the rule: Tic-Tac-Toe and
+Reversi get their grid from an ink gutter, Gomoku's 15x15 lines are struck on paper, Checkers is an
+ink-and-paper checkerboard, Connect Four is an ink plate with paper holes punched through it, and Hex
+cells are bounded hairlines on a paper sheet. A piece is always a flat disc with a rim in the
+opposite ink — never a sphere with a highlight and a drop shadow.
+
+### Colour and contrast
+
+`npm run contrast` reads the palette straight out of the `@theme` block in `src/app/globals.css`
+(no second copy of the values), composites every translucent wash and hairline the way the browser
+paints it, and measures 49 foreground/background pairs the interface actually renders — including
+the board pieces, because a stone is not decoration. It exits non-zero when a pair misses WCAG 2.2
+AA.
+
+```
+49 measurements (31 text, 18 non-text)
+lowest text      5.54:1  ink-muted on canvas            (needs 4.5:1)
+lowest non-text  3.03:1  rule-strong on canvas          (needs 3:1)
+```
+
+Every pair clears its minimum. The two facts that matter most: body copy is **13.9:1** on the table
+and **16.5:1** on a sheet, and the two tic-tac-toe marks — printed ink and oxblood — measure
+**16.5:1** and **8.5:1** against the paper cell they sit in, so a mark never depends on a wash or a
+theme to be legible. Motion is limited to a 120ms fade, a 160ms slide and the optional breathing
+mark that announces which piece a move is about to lift; all three are disabled under
+`prefers-reduced-motion`.
+
+---
+
 ## Technical Stack
 
 - Frontend: Next.js (App Router), React, TypeScript
-- Styling: Tailwind CSS v4 (Custom theme tokens, hairline borders, zero-layout-shift focus rings)
+- Styling: Tailwind CSS v4 with one `@theme` token palette, self-hosted variable fonts, hairline rules and zero-layout-shift focus rings
 - Persistence: IndexedDB via Dexie.js (`dexie-react-hooks`)
 - Realtime & Backend: Supabase (PostgreSQL, Row-Level Security, Realtime broadcast channels)
 - Audio: Web Audio API (Synthesized sine and triangle wave envelopes)
@@ -131,6 +192,9 @@ npm run typecheck
 # Lint source files
 npm run lint
 
+# Measure every colour pair in the palette (WCAG 2.2 AA gate)
+npm run contrast
+
 # Build production bundle
 npm run build
 ```
@@ -140,3 +204,7 @@ Key test suites:
 - `tests/realtime-epoch.test.ts`: Asserts move isolation across match reset epochs.
 - `tests/sync.test.ts`: Tests write-through Dexie transactions, retry backoff, and OCC recovery.
 - `tests/engines.test.ts`: Validates deterministic game rules, edge alignments, and topological win paths.
+
+## License
+
+This project is released under the MIT License (SPDX identifier: `MIT`). See [LICENSE](LICENSE) for the full text.
