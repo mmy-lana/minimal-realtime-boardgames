@@ -78,7 +78,7 @@ opposite ink — never a sphere with a highlight and a drop shadow.
 
 ### Colour and contrast
 
-`npm run contrast` reads the palette straight out of the `@theme` block in `src/app/globals.css`
+`pnpm contrast` reads the palette straight out of the `@theme` block in `src/app/globals.css`
 (no second copy of the values), composites every translucent wash and hairline the way the browser
 paints it, and measures 49 foreground/background pairs the interface actually renders — including
 the board pieces, because a stone is not decoration. It exits non-zero when a pair misses WCAG 2.2
@@ -137,8 +137,8 @@ When joining or reconnecting to an active game:
 ## Local Development
 
 ### Prerequisites
-- Node.js 20+
-- pnpm / npm / yarn
+- Node.js >=22.22.2 (enforced via `engines` in `package.json`)
+- pnpm (repo tracks `pnpm-lock.yaml`; no `package-lock.json`)
 - Supabase CLI or hosted Supabase project
 
 ### Installation
@@ -151,7 +151,7 @@ When joining or reconnecting to an active game:
 
 2. Install dependencies:
    ```bash
-   npm install
+   pnpm install
    ```
 
 3. Configure environment variables:
@@ -172,7 +172,7 @@ When joining or reconnecting to an active game:
 
 5. Run the local development server:
    ```bash
-   npm run dev
+   pnpm dev
    ```
    Access the application at `http://localhost:3000`.
 
@@ -184,19 +184,19 @@ The project maintains comprehensive unit, integration, and security audit suites
 
 ```bash
 # Run complete test suite
-npm test
+pnpm test
 
 # Type check TypeScript definitions
-npm run typecheck
+pnpm typecheck
 
 # Lint source files
-npm run lint
+pnpm lint
 
 # Measure every colour pair in the palette (WCAG 2.2 AA gate)
-npm run contrast
+pnpm contrast
 
 # Build production bundle
-npm run build
+pnpm build
 ```
 
 Key test suites:
