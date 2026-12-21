@@ -12,7 +12,17 @@ Zero-asset, offline-first turn-based board games powered by Next.js, Supabase Re
 A chalk-and-ink multiplayer game suite featuring six deterministic rulesets, printed like a
 club scorecard. It requires zero audio assets, no external icon libraries, and no client-side database UPDATE privileges.
 
-Matches can be played locally on a single device or online via ephemeral URL invitations. Every action persists immediately to IndexedDB and synchronizes across clients with cryptographic seat authorization, conflict-resistant optimistic concurrency control, and deterministic history replay.
+Matches can be played locally on a single device or online via ephemeral URL invitations. Every action persists immediately to IndexedDB and synchronizes across clients with per-seat capability tokens (unguessable, but **not authentication**), conflict-resistant optimistic concurrency control, and deterministic history replay.
+
+> **What is verified, and what is not.** The **local hot-seat path is verified end to end**:
+> the six deterministic rulesets, turn alternation, win detection (`aria-label` marks the winning
+> line), keyboard and pointer play, and the 386-test suite. **The online synchronisation path is
+> implemented but has not been exercised**: it requires a Supabase project (Postgres + RLS +
+> Realtime) with `NEXT_PUBLIC_SUPABASE_URL` / `NEXT_PUBLIC_SUPABASE_ANON_KEY` configured, and this
+> build ships without them — so the app runs in **LOCAL** mode ("this game runs entirely on this
+> device") and **two browser tabs do not sync**. There is no `BroadcastChannel` fallback; sync is
+> Supabase-only. Treat the realtime claims below as design intent until a Supabase instance is
+> wired up and a two-client session is recorded.
 
 ---
 
