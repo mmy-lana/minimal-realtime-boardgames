@@ -149,7 +149,7 @@ When joining or reconnecting to an active game:
 ### Prerequisites
 - Node.js >=22.22.2 (enforced via `engines` in `package.json`)
 - pnpm (repo tracks `pnpm-lock.yaml`; no `package-lock.json`)
-- Supabase CLI or hosted Supabase project
+- Optional — **online sync only**: Supabase CLI or a hosted Supabase project. Local hot-seat play runs without Supabase.
 
 ### Installation
 
@@ -164,7 +164,7 @@ When joining or reconnecting to an active game:
    pnpm install
    ```
 
-3. Configure environment variables:
+3. Configure environment variables (**optional — online sync only**):
    ```bash
    cp .env.example .env.local
    ```
@@ -173,8 +173,9 @@ When joining or reconnecting to an active game:
    NEXT_PUBLIC_SUPABASE_URL=https://your-project.supabase.co
    NEXT_PUBLIC_SUPABASE_ANON_KEY=your-anon-key
    ```
+   Skip this and steps 4–5 to use local mode; the six games run entirely on this device.
 
-4. Apply the database schema:
+4. Apply the database schema (online sync only):
    Execute the migration SQL file in the Supabase SQL Editor:
    ```bash
    supabase/schema.sql
